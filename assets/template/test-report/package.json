@@ -1,0 +1,17 @@
+{
+  "name": "starter-app-test-report",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Runs every test suite and writes a Markdown and a Word report of the results.",
+  "scripts": {
+    "report": "node --env-file-if-exists=.env src/run.js",
+    "report:backend": "node --env-file-if-exists=.env src/run.js --skip-e2e"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "docx": "9.7.2"
+  }
+}

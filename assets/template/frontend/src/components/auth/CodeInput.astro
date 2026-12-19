@@ -1,0 +1,28 @@
+---
+import { ENGLISH_TEXTS } from "../../lib/i18n/dictionary";
+
+/**
+ * A 6-digit authenticator code field: numeric keypad on phones, and the
+ * browser's one-time-code autofill. `labelKey` is the label's dictionary key.
+ */
+type Props = { id: string; labelKey?: string };
+
+const { id, labelKey = "two-step.code.label" } = Astro.props;
+---
+
+<div>
+  <label for={id} class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase" data-i18n={labelKey}>
+    {ENGLISH_TEXTS[labelKey]}
+  </label>
+  <input
+    id={id}
+    name="code"
+    type="text"
+    inputmode="numeric"
+    autocomplete="one-time-code"
+    pattern="[0-9 ]*"
+    maxlength="7"
+    dir="ltr"
+    class="bg-surface-raised border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full max-w-[12rem] border px-4 py-3 font-mono text-lg tracking-[0.3em]"
+  />
+</div>

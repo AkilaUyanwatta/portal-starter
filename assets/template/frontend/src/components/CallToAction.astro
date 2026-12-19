@@ -1,0 +1,37 @@
+---
+const links = [{ label: "Staff sign-in", key: "common.cta.primary", href: "/login" }];
+---
+
+<section aria-labelledby="get-started" class="bg-surface py-section">
+  <div class="mx-auto w-full max-w-6xl px-5 sm:px-8">
+    <div class="bg-surface-inverse text-ink-inverse rounded-card reveal px-6 py-14 text-center sm:px-14 sm:py-16">
+      <p class="text-accent-contrast text-sm font-semibold" data-i18n="common.cta.eyebrow">Next steps</p>
+      <h2
+        id="get-started"
+        class="font-display mx-auto mt-4 max-w-3xl text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
+        data-i18n="common.cta.heading"
+      >
+        Replace this page with your own
+      </h2>
+      <p class="mx-auto mt-5 max-w-xl text-base leading-relaxed opacity-85" data-i18n="common.cta.lead">
+        Edit src/data/site.ts for the name and navigation, and src/styles/global.css for the colours and fonts.
+      </p>
+
+      <ul class="mt-8 flex list-none flex-wrap items-center justify-center gap-4 p-0">
+        {
+          links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast rounded-pill block px-7 py-3 text-sm font-semibold transition-opacity hover:opacity-90"
+                data-i18n={link.key}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

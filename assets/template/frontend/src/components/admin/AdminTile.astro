@@ -1,0 +1,29 @@
+---
+// Generic link tile for the /admin index grid. The whole tile is one <a>, so it is
+// reachable and activatable with a single Tab stop plus Enter. `titleKey` and
+// `descriptionKey` are the dictionary keys whose English is `title` / `description`.
+type Props = {
+  title: string;
+  description: string;
+  href: string;
+  titleKey?: string;
+  descriptionKey?: string;
+};
+
+const { title, description, href, titleKey, descriptionKey } = Astro.props;
+---
+
+<a
+  href={href}
+  class="border-accent-contrast/60 bg-surface-raised focus-visible:outline-accent-contrast group block border px-6 py-8 transition-colors hover:border-accent hover:bg-surface"
+>
+  <h2
+    class="font-display text-ink group-hover:text-accent text-xl font-light tracking-[0.02em]"
+    data-i18n={titleKey}
+  >
+    {title}
+  </h2>
+  <p class="text-ink-muted mt-3 text-sm leading-relaxed" data-i18n={descriptionKey}>
+    {description}
+  </p>
+</a>

@@ -1,0 +1,29 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+/**
+ * The site notices administrators edit (lib/notices/admin-notices.ts): today
+ * the privacy notice on the public forms. Administrators only; the layout and the API both check.
+ */
+---
+
+<AdminLayout title="Privacy notice" titleKey="notices.title" description="Edit the privacy notice shown on the public forms." section="notices" ability="settings.manage">
+
+  <section id="admin-content" class="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+    <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="notices.title">Privacy notice</h1>
+    <p class="text-ink-muted mt-6 max-w-2xl text-sm leading-relaxed" data-i18n="notices.lead">
+      Shown on the site's public forms. Changes appear on the site within a minute.
+    </p>
+
+    <div class="border-accent-contrast/60 bg-surface-raised rounded-card mt-10 border px-6 py-8 sm:px-8">
+      <div data-notices></div>
+    </div>
+  </section>
+
+</AdminLayout>
+
+<script>
+  import { mountNotices } from "../../lib/notices/admin-notices";
+
+  void mountNotices(document.querySelector<HTMLElement>("[data-notices]")!);
+</script>

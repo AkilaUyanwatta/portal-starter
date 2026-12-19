@@ -1,0 +1,61 @@
+---
+// The preview password form. Rendered only while PUBLIC_SITE_PASSWORD_HASH is
+// set: <html> is built with class "site-locked", which hides everything but
+// this form, and BaseLayout's head script lifts it before paint when
+// localStorage["<prefix>.site-access"] holds the current hash. A courtesy lock
+// for an unfinished site, not access control: the files are still public.
+---
+
+<div id="site-gate" class="bg-surface min-h-screen items-center justify-center px-5">
+  <form id="site-gate-form" class="border-line bg-surface-raised w-full max-w-sm rounded-card border p-8">
+    <h1 class="font-display text-2xl font-semibold" data-i18n="site-gate.title">This site is in preparation</h1>
+    <p class="text-ink-muted mt-2 text-sm" data-i18n="site-gate.lead">Enter the preview password to continue.</p>
+    <label class="mt-6 block text-sm font-medium">
+      <span data-i18n="site-gate.password">Password</span>
+      <input
+        id="site-gate-password"
+        type="password"
+        required
+        autocomplete="current-password"
+        class="border-line focus-visible:outline-accent mt-1 block w-full rounded-card border bg-surface px-3 py-2"
+      />
+    </label>
+    <p id="site-gate-error" hidden role="alert" class="text-warning mt-3 text-sm" data-i18n="site-gate.wrong">
+      That password is not right.
+    </p>
+    <button
+      type="submit"
+      class="bg-accent text-ink-inverse mt-6 w-full rounded-card px-4 py-2 font-medium"
+      data-i18n="site-gate.submit"
+    >
+      Continue
+    </button>
+  </form>
+</div>
+
+<script>
+  import { SITE_PASSWORD_HASH, STORAGE_PREFIX } from "../data/site";
+
+  const form = document.querySelector<HTMLFormElement>("#site-gate-form");
+  const input = document.querySelector<HTMLInputElement>("#site-gate-password");
+  const error = document.querySelector<HTMLElement>("#site-gate-error");
+
+  const sha256 = async (text: string) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!input || (await sha256(input.value)) !== SITE_PASSWORD_HASH) {
+      if (error) error.hidden = false;
+      input?.select();
+      return;
+    }
+    try {
+      localStorage.setItem(`${STORAGE_PREFIX}.site-access`, SITE_PASSWORD_HASH);
+    } catch {}
+    // Opened again so the page's own scripts start as for any visitor.
+    window.location.reload();
+  });
+</script>

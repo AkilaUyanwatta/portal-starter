@@ -1,0 +1,43 @@
+---
+import ConfigurableImage from "./images/ConfigurableImage.astro";
+import { getImage, type ImageKey } from "../data/images";
+import { renderableForFile } from "../lib/images/renderable";
+import type { SlotKey } from "../lib/global-images/types";
+
+type Props = {
+  image: ImageKey;
+  ratio?: string;
+  class?: string;
+  loading?: "lazy" | "eager";
+  /** Set "high" on the LCP image of a page. */
+  fetchpriority?: "high" | "low" | "auto";
+  sizes?: string;
+  /** Set when an admin may replace this image, which happens in the browser. */
+  globalSlot?: SlotKey;
+};
+
+const {
+  image,
+  ratio = "4/3",
+  class: className = "",
+  loading = "lazy",
+  fetchpriority = "auto",
+  sizes = "(min-width: 1024px) 33vw, 100vw",
+  globalSlot,
+} = Astro.props;
+
+const asset = getImage(image);
+---
+
+<ConfigurableImage
+  image={renderableForFile(asset.file, sizes)}
+  alt={asset.alt}
+  altKey={`common.img.${image}`}
+  globalSlot={globalSlot}
+  sizes={sizes}
+  loading={loading}
+  fetchpriority={fetchpriority}
+  decoding="async"
+  style={`aspect-ratio: ${ratio}`}
+  class={`h-full w-full object-cover ${className}`}
+/>

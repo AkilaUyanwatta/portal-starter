@@ -1,0 +1,37 @@
+---
+import { NAV_ITEMS, SITE_NAME, SITE_TAGLINE } from "../data/site";
+const year = new Date().getFullYear();
+---
+
+<footer class="bg-surface-inverse text-ink-inverse">
+  <div class="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
+    <div class="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p class="font-display text-xl font-bold tracking-tight">{SITE_NAME}</p>
+        <p class="mt-2 text-sm opacity-80" data-i18n="common.tagline">{SITE_TAGLINE}</p>
+      </div>
+
+      <nav aria-label="Footer" data-i18n-attr="aria-label=common.nav.footer">
+        <ul class="flex list-none flex-wrap items-center gap-x-6 gap-y-3">
+          {
+            NAV_ITEMS.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class="hover:text-accent-contrast focus-visible:outline-accent-contrast text-sm transition-colors"
+                  data-i18n={item.key}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+
+    <p class="border-ink-inverse/15 mt-10 border-t pt-6 text-sm opacity-70">
+      &copy; {year} {SITE_NAME}
+    </p>
+  </div>
+</footer>

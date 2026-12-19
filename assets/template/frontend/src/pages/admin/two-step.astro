@@ -1,0 +1,112 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+/**
+ * The two-step login policy (PUT /admin/settings/two-step): everyone must use
+ * it, or only the people an administrator marks on their page. Administrators
+ * only; the layout and the API both check.
+ */
+const RADIO = "border-line has-[:checked]:border-accent flex cursor-pointer items-start gap-3 border px-4 py-3";
+const LINK = "text-accent-ink hover:text-accent focus-visible:outline-accent-contrast underline";
+---
+
+<AdminLayout
+  title="Two-step login"
+  titleKey="two-step-admin.title"
+  description="Choose who must use two-step login."
+  section="two-step"
+  ability="settings.manage"
+>
+  <section class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+  <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="two-step-admin.title">
+    Two-step login
+  </h1>
+  <p class="text-ink-muted mt-6 max-w-2xl text-sm leading-relaxed" data-i18n="two-step-admin.lead">
+    Two-step login asks for a code from an authenticator app on the person's phone after their password, so a stolen
+    password alone is not enough.
+  </p>
+
+  <form data-policy-form class="border-accent-contrast/60 bg-surface-raised mt-10 max-w-2xl border px-6 py-8 sm:px-8">
+    <fieldset disabled data-policy-fields>
+      <legend class="text-ink-muted text-[0.65rem] tracking-[0.24em] uppercase" data-i18n="two-step-admin.policy">Who must use it</legend>
+      <div class="mt-4 space-y-3">
+        <label class={RADIO}>
+          <input type="radio" name="policy" value="all" class="accent-accent mt-1 size-4 shrink-0" />
+          <span>
+            <span class="block text-sm" data-i18n="two-step-admin.policy.all">Everyone must use two-step login</span>
+            <span class="text-ink-muted mt-1 block text-xs" data-i18n="two-step-admin.policy.all-hint">
+              Every staff account sets it up and uses it.
+            </span>
+          </span>
+        </label>
+        <label class={RADIO}>
+          <input type="radio" name="policy" value="selected" class="accent-accent mt-1 size-4 shrink-0" />
+          <span>
+            <span class="block text-sm" data-i18n="two-step-admin.policy.selected">Only people I select</span>
+            <span class="text-ink-muted mt-1 block text-xs" data-i18n="two-step-admin.policy.selected-hint">
+              Tick “Two-step login required” on a person's page. Anyone else may still turn it on for themselves.
+            </span>
+          </span>
+        </label>
+      </div>
+      <p class="text-ink-muted mt-5 text-xs leading-relaxed" data-i18n="two-step-admin.next-sign-in">
+        A change takes effect at each person's next sign-in: someone already signed in keeps working until their session
+        ends. Anyone who must use it and has not set it up yet is shown how when they next sign in.
+      </p>
+      <button
+        type="submit"
+        class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast mt-6 px-7 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:opacity-50"
+        data-i18n="two-step-admin.save"
+      >
+        Save
+      </button>
+    </fieldset>
+    <p data-policy-message role="status" hidden class="mt-4 text-sm"></p>
+  </form>
+
+  <h2 class="font-display mt-12 text-xl font-light tracking-[0.02em]" data-i18n="two-step-admin.who">Who uses it</h2>
+  <ul class="mt-4 space-y-2 text-sm">
+    <li><a href="/admin/users?twoStep=on" class={LINK} data-i18n="two-step-admin.who-on">People with two-step login on</a></li>
+    <li>
+      <a href="/admin/users?twoStep=required" class={LINK} data-i18n="two-step-admin.who-required">
+        People who still have to set it up
+      </a>
+    </li>
+  </ul>
+  </section>
+</AdminLayout>
+
+<script>
+  import { apiFetch, errorMessage } from "../../lib/auth/session";
+  import { t } from "../../lib/i18n/dictionary";
+  import { say } from "../../lib/admin/ui";
+
+  const form = document.querySelector<HTMLFormElement>("[data-policy-form]")!;
+  const fields = form.querySelector<HTMLFieldSetElement>("[data-policy-fields]")!;
+  const message = form.querySelector<HTMLElement>("[data-policy-message]")!;
+
+  async function mount(): Promise<void> {
+    const response = await apiFetch("/admin/settings/two-step");
+    if (!response.ok) return say(message, await errorMessage(response, t("two-step-admin.load-failed")), true);
+    const { policy } = (await response.json()) as { policy: string };
+    form.querySelector<HTMLInputElement>(`[name=policy][value="${policy}"]`)!.checked = true;
+    fields.disabled = false;
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      // Read before disabling: a disabled fieldset's inputs are left out of FormData.
+      const chosen = new FormData(form).get("policy");
+      fields.disabled = true;
+      const saved = await apiFetch("/admin/settings/two-step", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ policy: chosen }),
+      });
+      fields.disabled = false;
+      if (saved.ok) say(message, t("two-step-admin.saved"));
+      else say(message, await errorMessage(saved, t("two-step-admin.save-failed")), true);
+    });
+  }
+
+  void mount();
+</script>

@@ -1,0 +1,23 @@
+/** Fixed text of the dashboard (/admin) and its shortcut cards; see ../dictionary.ts. */
+export default {
+  "admin-home.title": "Dashboard",
+  "admin-home.welcome": "Welcome, {name}",
+  "admin-home.lead": "Shortcuts to what you can do here.",
+  "admin-home.denied": "You do not have access to that page.",
+  "admin-home.analytics.title": "Analytics",
+  "admin-home.analytics.description": "Visits, popular pages, devices, countries and languages.",
+  "admin-home.activity.title": "Audit log",
+  "admin-home.activity.description": "Who did what, and when: sign-ins and changes by every member of staff.",
+  "admin-home.users.title": "Users",
+  "admin-home.users.description": "Invite staff, and manage their roles and access.",
+  "admin-home.two-step.title": "Two-step login",
+  "admin-home.two-step.description": "Choose who must sign in with a code from an authenticator app.",
+  "admin-home.languages.title": "Languages",
+  "admin-home.languages.description": "Add languages, choose which visitors can pick, and set their order and fonts.",
+  "admin-home.translations.title": "Translations",
+  "admin-home.translations.description": "Translate the site's fixed text into each language.",
+  "admin-home.notices.title": "Privacy notice",
+  "admin-home.notices.description": "Edit the privacy notice shown on the public forms, and its translations.",
+  "admin-home.global-images.title": "Site images",
+  "admin-home.global-images.description": "Replace the images used across the site.",
+} satisfies Record<string, string>;

@@ -1,0 +1,51 @@
+/** Fixed text on the analytics dashboard (/admin/analytics); see ../dictionary.ts. */
+export default {
+  "analytics.title": "Analytics",
+  "analytics.period": "Period",
+  "analytics.range.7d": "Last 7 days",
+  "analytics.range.30d": "Last 30 days",
+  "analytics.range.90d": "Last 90 days",
+  "analytics.range.12m": "Last 12 months",
+  "analytics.footnote":
+    "Counts are approximate. Staff pages, bots, and visitors who ask browsers not to track them or use Data Saver are not counted, and nothing personal is kept: no cookies, no names, no addresses. Visitors are recognised for one day only, so a visitor who comes on two days is counted on each. Figures refresh within a minute.",
+  "analytics.portal-only": "The site-wide figures are for administrators only.",
+  "analytics.load-failed": "These figures could not be loaded just now. Please try again shortly.",
+
+  // Building blocks
+  "analytics.show-table": "Show as table",
+  "analytics.nothing-counted": "Nothing counted in this period.",
+  "analytics.summary.empty": "{title}: nothing counted.",
+  "analytics.summary": "{title}: {total} in total; most for {top} ({count}).",
+  "analytics.change": "{percent} on the previous period",
+  "analytics.change.none-before": "Nothing in the previous period",
+  "analytics.unknown": "Unknown",
+
+  // Figures and panels
+  "analytics.visitors": "Visitors",
+  "analytics.visits": "Visits",
+  "analytics.pageviews": "Page views",
+  "analytics.views": "Views",
+  "analytics.traffic.title": "Visits and page views",
+  "analytics.traffic.period": "Period",
+  "analytics.pages.title": "Popular pages",
+  "analytics.pages.caption": "The ten most viewed; the table lists twenty.",
+  "analytics.pages.page": "Page",
+  "analytics.devices.title": "Devices",
+  "analytics.devices.summary": "Visits by device",
+  "analytics.devices.device": "Device",
+  "analytics.device.phone": "Phone",
+  "analytics.device.tablet": "Tablet",
+  "analytics.device.computer": "Computer",
+  "analytics.languages.title": "Languages",
+  "analytics.languages.caption": "Page views by the language chosen in the site's header.",
+  "analytics.languages.summary": "Page views by language",
+  "analytics.languages.language": "Language",
+  "analytics.countries.title": "Countries",
+  "analytics.countries.summary": "Visits by country",
+  "analytics.countries.country": "Country",
+  "analytics.referrers.title": "Where visitors came from",
+  "analytics.referrers.caption":
+    "Other websites and search engines that sent visitors. Visitors who typed the address or used a bookmark are not listed.",
+  "analytics.referrers.summary": "Visits by referring site",
+  "analytics.referrers.site": "Site",
+} satisfies Record<string, string>;

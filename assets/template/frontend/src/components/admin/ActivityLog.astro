@@ -1,0 +1,38 @@
+---
+// The activity list: status line, rows, "Show more", and the row template.
+// Markup only — lib/users/activity.ts's mountActivity fills it. One per page.
+---
+
+<p data-activity-status data-i18n="admin-shared.loading" class="text-ink-muted mt-4 text-sm">Loading&hellip;</p>
+<ol data-activity-list class="border-line mt-4 divide-y divide-[var(--line)] border"></ol>
+<button
+  type="button"
+  data-activity-more
+  data-i18n="activity.more"
+  hidden
+  class="border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast mt-4 border px-6 py-2.5 text-[0.7rem] tracking-[0.24em] uppercase transition-colors"
+>
+  Show more
+</button>
+
+<template id="activity-row">
+  <li class="bg-surface-raised flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3">
+    <div class="min-w-0">
+      <a
+        data-activity-who
+        class="hover:text-accent focus-visible:outline-accent-contrast font-display block text-base font-light tracking-[0.02em] transition-colors"
+      ></a>
+      <p class="text-sm">
+        <span data-activity-what></span>
+        <span
+          data-activity-outcome
+          class="text-accent ms-2 text-[0.6rem] tracking-[0.2em] uppercase"
+        ></span>
+      </p>
+    </div>
+    <div class="text-ink-muted shrink-0 text-end text-xs">
+      <time data-activity-when></time>
+      <p data-activity-ip class="mt-0.5 font-mono text-[0.65rem]"></p>
+    </div>
+  </li>
+</template>

@@ -1,0 +1,119 @@
+---
+import CodeInput from "./CodeInput.astro";
+import { ENGLISH_TEXTS } from "../../lib/i18n/dictionary";
+
+/**
+ * Two-step login's screens, all hidden until lib/auth/two-step.ts shows one:
+ * the code asked for at sign-in (or a backup code), setting it up (QR code,
+ * the key to type by hand, the first code), and the backup codes, shown once.
+ * Used by /login, /set-password and /admin/account. `cancelKey` labels the
+ * way back out of the steps.
+ */
+type Props = { cancelKey?: string };
+
+const { cancelKey = "two-step.start-again" } = Astro.props;
+const cancelText = ENGLISH_TEXTS[cancelKey];
+const HEADING = "font-display text-2xl font-light tracking-[0.02em]";
+const LEAD = "text-ink-muted mt-3 text-sm leading-relaxed";
+const ERROR = "border-accent text-accent border px-4 py-3 text-sm leading-relaxed";
+const PRIMARY =
+  "bg-accent text-ink-inverse focus-visible:outline-accent-contrast px-6 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60";
+const SECONDARY =
+  "border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast border px-5 py-2.5 text-[0.7rem] tracking-[0.24em] uppercase transition-colors";
+const LINK =
+  "text-accent-ink hover:text-accent focus-visible:outline-accent-contrast text-[0.65rem] tracking-[0.24em] uppercase transition-colors";
+---
+
+<div data-two-step hidden>
+  <form data-two-step-verify hidden novalidate class="space-y-6">
+    <div>
+      <h2 tabindex="-1" class={HEADING} data-i18n="two-step.verify.heading">Two-step login</h2>
+      <p data-app-only class={LEAD} data-i18n="two-step.verify.lead">
+        Open your authenticator app and type the 6-digit code it shows for this site.
+      </p>
+      <p data-backup-only hidden class={LEAD} data-i18n="two-step.verify.backup-lead">
+        Type one of the backup codes you saved when you turned two-step login on. Each one works once.
+      </p>
+    </div>
+    <div data-app-only><CodeInput id="two-step-code" /></div>
+    <div data-backup-only hidden>
+      <label for="two-step-backup" class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase" data-i18n="two-step.backup.label">
+        Backup code
+      </label>
+      <input
+        id="two-step-backup"
+        name="backup"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        dir="ltr"
+        class="bg-surface-raised border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full max-w-[12rem] border px-4 py-3 font-mono text-lg"
+      />
+    </div>
+    <p data-error role="alert" hidden class={ERROR}></p>
+    <button type="submit" class={`${PRIMARY} w-full`} data-i18n="two-step.verify.submit">Continue</button>
+    <div class="flex flex-wrap justify-between gap-4">
+      <button type="button" data-backup-toggle class={LINK}>
+        <span data-app-only data-i18n="two-step.backup.use">Use a backup code</span>
+        <span data-backup-only hidden data-i18n="two-step.backup.use-app">Use the code from my app</span>
+      </button>
+      <button type="button" data-cancel class={LINK} data-i18n={cancelKey}>{cancelText}</button>
+    </div>
+  </form>
+
+  <form data-two-step-setup hidden novalidate class="space-y-6">
+    <div>
+      <h2 tabindex="-1" class={HEADING} data-i18n="two-step.setup.heading">Set up two-step login</h2>
+      <p data-required-lead hidden class={LEAD} data-i18n="two-step.setup.lead-required">
+        Your administrator asks everyone to use two-step login. It takes a minute, with an authenticator app on your
+        phone (such as Google Authenticator, Microsoft Authenticator or 1Password).
+      </p>
+      <p data-optional-lead class={LEAD} data-i18n="two-step.setup.lead">
+        Each time you sign in, you will also type a code from an authenticator app on your phone, so a password alone
+        is not enough to get in.
+      </p>
+    </div>
+    <p data-setup-loading role="status" class="text-ink-muted text-sm" data-i18n="two-step.setup.loading">Preparing your code…</p>
+    <div data-setup-ready hidden class="space-y-6">
+      <div>
+        <p class="text-ink text-sm leading-relaxed" data-i18n="two-step.setup.scan">
+          1. In your authenticator app, add an account and scan this code.
+        </p>
+        <div
+          data-qr
+          role="img"
+          aria-label="QR code to scan with your authenticator app"
+          data-i18n-attr="aria-label=two-step.setup.qr-label"
+          class="mt-4 size-48 bg-white p-2"
+        >
+        </div>
+        <p class="text-ink-muted mt-4 text-sm" data-i18n="two-step.setup.manual">Cannot scan it? Type this key into the app instead:</p>
+        <code data-secret dir="ltr" class="bg-surface-raised border-line mt-2 inline-block border px-3 py-2 font-mono text-sm break-all select-all"></code>
+      </div>
+      <CodeInput id="two-step-setup-code" labelKey="two-step.setup.enter" />
+    </div>
+    <p data-error role="alert" hidden class={ERROR}></p>
+    <div class="flex flex-wrap items-center gap-4">
+      <button type="submit" class={PRIMARY} data-i18n="two-step.setup.submit">Turn on two-step login</button>
+      <button type="button" data-cancel class={LINK} data-i18n={cancelKey}>{cancelText}</button>
+    </div>
+  </form>
+
+  <section data-two-step-codes hidden aria-labelledby="two-step-codes-heading" class="space-y-6">
+    <div>
+      <h2 id="two-step-codes-heading" tabindex="-1" class={HEADING} data-i18n="two-step.codes.heading">Save your backup codes</h2>
+      <p class={LEAD} data-i18n="two-step.codes.lead">
+        If you lose your phone, each of these codes lets you sign in once instead of a code from the app. You will not
+        see them again: copy or download them and keep them somewhere safe.
+      </p>
+    </div>
+    <ol data-codes dir="ltr" class="bg-surface-raised border-line grid list-none grid-cols-2 gap-x-6 gap-y-2 border px-5 py-4 font-mono text-base"></ol>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" data-copy class={SECONDARY} data-i18n="two-step.codes.copy">Copy</button>
+      <button type="button" data-download class={SECONDARY} data-i18n="two-step.codes.download">Download (.txt)</button>
+      <p data-copy-status role="status" class="text-ink-muted text-sm"></p>
+    </div>
+    <button type="button" data-done class={`${PRIMARY} w-full`} data-i18n="two-step.codes.done">I have saved them</button>
+  </section>
+</div>

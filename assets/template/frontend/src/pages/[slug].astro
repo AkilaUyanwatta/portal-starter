@@ -1,0 +1,58 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { NAV_ITEMS, SITE_NAME } from "../data/site";
+
+/**
+ * A placeholder for every nav destination that has no page of its own yet.
+ *
+ * Driven by NAV_ITEMS so the nav stays the single source of truth and no link
+ * in it can 404. Writing the real `src/pages/<slug>.astro` is all it takes to
+ * replace one: a static route wins over this dynamic one, and this file then
+ * stops generating that slug.
+ */
+export function getStaticPaths() {
+  return NAV_ITEMS.filter(({ href }) => /^\/[^/]+$/.test(href)).map(({ href, label, key }) => ({
+    params: { slug: href.slice(1) },
+    props: { label, key },
+  }));
+}
+
+const { label, key } = Astro.props;
+---
+
+<BaseLayout
+  title={label}
+  titleKey={key}
+  description={`${label} — in preparation for the ${SITE_NAME} portal.`}
+>
+  <Header slot="header" active={label} />
+
+  <section class="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
+    <div class="border-accent-contrast/60 reveal max-w-2xl border px-6 py-14 sm:px-12">
+      <p class="text-accent-ink text-[0.65rem] tracking-[0.3em] uppercase" data-i18n="common.placeholder.eyebrow">
+        In preparation
+      </p>
+      <h1
+        class="font-display mt-4 text-4xl leading-[1.05] font-light sm:text-5xl"
+        data-i18n={key}
+      >
+        {label}
+      </h1>
+      <p class="text-ink-muted mt-6 max-w-lg text-base leading-relaxed" data-i18n="common.placeholder.lead">
+        This part of the portal is still being written. The rest of the site is
+        open in the meantime.
+      </p>
+      <a
+        href="/"
+        class="border-accent-contrast text-accent-ink hover:bg-accent hover:text-ink-inverse mt-10 inline-block border px-7 py-3 text-[0.65rem] tracking-[0.28em] uppercase transition-colors"
+        data-i18n="common.placeholder.back"
+      >
+        Back to the home page
+      </a>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>

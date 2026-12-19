@@ -1,0 +1,37 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ActivityLog from "../../components/admin/ActivityLog.astro";
+
+/**
+ * The activity log in one place, rather than person by person. Same static
+ * shell as the rest of the admin surface: the API decides which rows arrive.
+ */
+---
+
+<AdminLayout title="Activity" titleKey="activity.title" description="What staff have done." section="activity" ability="reports.read">
+  <section
+    id="admin-content"
+    class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14"
+  >
+    <h1
+      class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl"
+      data-i18n="activity.title"
+    >
+      Activity
+    </h1>
+    <p class="text-ink-muted mt-6 max-w-xl text-sm leading-relaxed" data-i18n="activity.lead">
+      Everything staff have done, newest first. Select a name to see that
+      person's page.
+    </p>
+
+    <div class="mt-10">
+      <ActivityLog />
+    </div>
+  </section>
+</AdminLayout>
+
+<script>
+  import { mountActivity } from "../../lib/users/activity";
+
+  void mountActivity();
+</script>

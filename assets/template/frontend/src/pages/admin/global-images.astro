@@ -1,0 +1,194 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ImageUploadCard from "../../components/admin/ImageUploadCard.astro";
+import { SLOT_DEFAULTS } from "../../lib/global-images/slots";
+import { IMAGES } from "../../data/images";
+import generated from "../../data/generated-images.json";
+
+/**
+ * A slot with no custom image has nothing to preview from the API, which knows
+ * only what has been uploaded. The image it falls back to lives here in the
+ * site, so the preview comes from the same registry the page itself renders.
+ */
+const defaultPreviews = Object.fromEntries(
+  Object.entries(SLOT_DEFAULTS).map(([slot, fallback]) => {
+    const file = IMAGES[fallback.image as keyof typeof IMAGES]?.file;
+    const variants = file ? (generated as Record<string, { variants: { width: number; url: string }[] }>)[file]?.variants : undefined;
+    // The smallest rung is plenty for a card sized preview.
+    return [slot, variants?.[0]?.url ?? null];
+  }),
+);
+---
+
+<AdminLayout
+  title="Global Images" titleKey="global-images.title"
+  description="Replace the images used across the site." section="global-images" ability="settings.manage">
+  <script
+    id="default-previews"
+    type="application/json"
+    set:html={JSON.stringify(defaultPreviews)}
+  />
+
+  <section
+    id="admin-content"
+    class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14"
+  >
+    <h1
+      class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl"
+      data-i18n="global-images.title"
+    >
+      Global Images
+    </h1>
+    <p class="text-ink-muted mt-6 max-w-2xl text-sm leading-relaxed" data-i18n="global-images.lead">
+      Replace the images used across the site. Each slot falls back to its
+      default image until a custom one is uploaded.
+    </p>
+
+    <p
+      id="global-images-error"
+      role="alert"
+      hidden
+      class="border-accent text-accent mt-10 border px-4 py-3 text-sm leading-relaxed"
+    >
+    </p>
+
+    <div id="global-images-grid" class="mt-14 grid gap-8 sm:grid-cols-2"></div>
+  </section>
+
+  <!--
+    Rendered once so Astro emits this component's markup and script bundle. The
+    slot list is only known at runtime (fetched from the API below), so the
+    script clones this template once per slot instead of the page declaring one
+    <ImageUploadCard> per slot ahead of time.
+  -->
+  <template id="image-upload-card-template">
+    <ImageUploadCard
+      label=""
+      description=""
+      previewSrc={null}
+      isCustom={false}
+      endpoint=""
+      accept="image/jpeg,image/png,image/webp,image/avif"
+      maxBytes={8 * 1024 * 1024}
+    />
+  </template>
+
+</AdminLayout>
+
+<script>
+  import { API_BASE, apiFetch } from "../../lib/auth/session";
+  import { t } from "../../lib/i18n/dictionary";
+
+  type Slot = {
+    key: string;
+    label: string;
+    description: string;
+    profile: string;
+    /** The server's own limit, so the two cannot drift apart. */
+    maxBytes?: number;
+    source: "default" | "custom";
+    image: { src: string; srcset: string; width: number; height: number } | null;
+  };
+
+  /** The dictionary's text for `key`, or `english` when the dictionary has no such key (t() then answers the key). */
+  const known = (key: string, english: string) => {
+    const text = t(key);
+    return text === key ? english : text;
+  };
+
+  function showPageError(message: string) {
+    const errorEl = document.querySelector<HTMLElement>("#global-images-error");
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  }
+
+  // Shared by every slot on this page. The card component itself does not care
+  // what these values are, it just reads them off the card element.
+  const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
+  // Only a last resort: the real limit comes from the API with each slot, so
+  // the two cannot drift apart when a profile changes.
+  const FALLBACK_MAX_BYTES = 10 * 1024 * 1024;
+
+  /** Preview for a slot that is still on its default, written by the page. */
+  const defaultPreviews: Record<string, string | null> = JSON.parse(
+    document.getElementById("default-previews")?.textContent ?? "{}",
+  );
+
+  async function loadSlots() {
+    const grid = document.querySelector<HTMLElement>("#global-images-grid");
+    const template = document.querySelector<HTMLTemplateElement>(
+      "#image-upload-card-template",
+    );
+    if (!grid || !template) return;
+
+    try {
+      // A 401 ends at the sign-in page (apiFetch).
+      const response = await apiFetch("/admin/global-images");
+      if (!response.ok) {
+        showPageError(t("global-images.load-failed"));
+        return;
+      }
+
+      const data = (await response.json()) as { slots: Slot[] };
+
+      for (const slot of data.slots) {
+        const fragment = template.content.cloneNode(true) as DocumentFragment;
+        const card = fragment.querySelector<HTMLElement>(".image-upload-card");
+        if (!card) continue;
+
+        card.dataset.endpoint = `${API_BASE}/admin/global-images/${slot.key}`;
+        card.dataset.accept = ACCEPT;
+        card.dataset.maxBytes = String(slot.maxBytes ?? FALLBACK_MAX_BYTES);
+
+        // The API names each slot in English; the dictionary has it under the
+        // slot's key, and a slot it does not know yet shows the API's English.
+        const labelEl = card.querySelector<HTMLElement>('[data-role="label"]');
+        if (labelEl) labelEl.textContent = known(`global-images.slot.${slot.key}.label`, slot.label);
+
+        const descriptionEl = card.querySelector<HTMLElement>(
+          '[data-role="description"]',
+        );
+        if (descriptionEl) descriptionEl.textContent = known(`global-images.slot.${slot.key}.description`, slot.description);
+
+        const isCustom = slot.source === "custom";
+
+        const badgeEl = card.querySelector<HTMLElement>('[data-role="badge"]');
+        if (badgeEl) {
+          badgeEl.dataset.i18n = isCustom ? "global-images.card.custom" : "global-images.card.default";
+          badgeEl.textContent = t(badgeEl.dataset.i18n);
+          badgeEl.classList.toggle("border-accent", isCustom);
+          badgeEl.classList.toggle("text-accent", isCustom);
+          badgeEl.classList.toggle("border-line", !isCustom);
+          badgeEl.classList.toggle("text-ink-muted", !isCustom);
+        }
+
+        const previewEl = card.querySelector<HTMLImageElement>(
+          '[data-role="preview"]',
+        );
+        const previewEmptyEl = card.querySelector<HTMLElement>(
+          '[data-role="preview-empty"]',
+        );
+        const fallbackPreview = defaultPreviews[slot.key] ?? null;
+        if (slot.image || fallbackPreview) {
+          if (previewEl) {
+            previewEl.src = slot.image?.src ?? fallbackPreview ?? "";
+            previewEl.classList.remove("hidden");
+          }
+          previewEmptyEl?.classList.add("hidden");
+        }
+
+        const resetButton = card.querySelector<HTMLButtonElement>(
+          '[data-role="reset-button"]',
+        );
+        if (resetButton) resetButton.hidden = !isCustom;
+
+        grid.appendChild(fragment);
+      }
+    } catch {
+      showPageError(t("admin-shared.unreachable"));
+    }
+  }
+
+  loadSlots();
+</script>

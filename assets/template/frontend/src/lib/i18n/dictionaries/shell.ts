@@ -1,0 +1,23 @@
+/** Fixed text of the back-office shell (layouts/AdminLayout.astro): sidebar, top bar, account menu; see ../dictionary.ts. */
+export default {
+  "shell.back-office": "Back office",
+  "shell.menu": "Menu",
+  "shell.nav.label": "Back office",
+  "shell.group.reports": "Reports",
+  "shell.group.settings": "Settings",
+  "shell.nav.dashboard": "Dashboard",
+  "shell.nav.analytics": "Analytics",
+  "shell.nav.activity": "Audit log",
+  "shell.nav.users": "Users",
+  "shell.nav.two-step": "Two-step login",
+  "shell.nav.languages": "Languages",
+  "shell.nav.translations": "Translations",
+  "shell.nav.notices": "Privacy notice",
+  "shell.nav.global-images": "Site images",
+  "shell.role": "Role: {role}",
+  "shell.two-step.on": "2-step login on",
+  "shell.two-step.off": "2-step login off",
+  "shell.account.open": "Account menu",
+  "shell.account.yours": "Your account",
+  "shell.account.sign-out": "Sign out",
+} satisfies Record<string, string>;

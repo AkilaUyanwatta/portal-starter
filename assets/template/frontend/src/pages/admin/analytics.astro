@@ -1,0 +1,44 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+/**
+ * Visitor counts for the whole site, from our own analytics (no third party),
+ * for administrators. A static shell like the other admin pages; the API
+ * decides who sees the figures.
+ */
+const LABEL = "text-ink-muted block max-w-full text-[0.65rem] tracking-[0.24em] uppercase";
+const FIELD =
+  "border-line bg-surface focus-visible:outline-accent-contrast mt-2 block w-full max-w-full min-w-56 border px-3 py-2.5 text-sm sm:w-auto";
+---
+
+<AdminLayout title="Analytics" titleKey="analytics.title" description="Visits, popular pages, devices, countries and languages." section="analytics" ability="reports.read">
+
+  <section id="admin-content" class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="analytics.title">Analytics</h1>
+
+    <div class="mt-10 flex flex-wrap items-end gap-5">
+      <label class={LABEL}>
+        <span data-i18n="analytics.period">Period</span>
+        <select data-range class={FIELD}></select>
+      </label>
+    </div>
+
+    <p data-status role="status" data-i18n="admin-shared.loading" class="text-ink-muted mt-10 text-sm">Loading&hellip;</p>
+    <div data-dashboard class="mt-10 grid gap-6 lg:grid-cols-2 [&>*:first-child]:lg:col-span-2"></div>
+
+    <p class="text-ink-muted mt-12 max-w-3xl text-xs leading-relaxed">
+      <span data-i18n="analytics.footnote">Counts are approximate. Staff pages, bots, and visitors who ask browsers not to track them or
+      use Data Saver are not counted, and nothing personal is kept: no cookies, no names, no
+      addresses. Visitors are recognised for one day only, so a visitor who comes on two days is
+      counted on each. Figures refresh within a minute.</span>{" "}
+      <a href="https://db-ip.com" target="_blank" rel="noopener" class="text-accent-ink underline">IP Geolocation by DB-IP</a>.
+    </p>
+  </section>
+
+</AdminLayout>
+
+<script>
+  import { mountAnalytics } from "../../lib/analytics/admin-view";
+
+  void mountAnalytics();
+</script>

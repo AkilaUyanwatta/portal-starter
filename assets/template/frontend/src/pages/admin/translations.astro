@@ -1,0 +1,84 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+/**
+ * The site's fixed text, translated per language (lib/i18n/admin-translations.ts).
+ * `?lang=<code>` picks the language. Administrators only; the layout and the API both check.
+ */
+const FIELD = "border-line bg-surface focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-2.5 text-sm";
+const LABEL = "text-ink-muted block text-[0.65rem] tracking-[0.24em] uppercase";
+---
+
+<AdminLayout title="Translations" titleKey="admin-translations.title" description="Translate the site's fixed text." section="translations" ability="settings.manage">
+
+  <section id="admin-content" class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="admin-translations.title">
+      Translations
+    </h1>
+    <p class="text-ink-muted mt-6 max-w-2xl text-sm leading-relaxed" data-i18n="admin-translations.lead">
+      The site's fixed text in English, and its translation into the language you pick. A text left empty shows in
+      English. Saved changes reach visitors within a minute.
+    </p>
+
+    <div class="mt-10 grid gap-5 sm:grid-cols-3">
+      <label class={LABEL}>
+        <span data-i18n="admin-translations.language">Language</span>
+        <select data-translation-language class={FIELD}></select>
+      </label>
+      <label class={LABEL}>
+        <span data-i18n="admin-translations.filter">Show</span>
+        <select data-translation-filter class={FIELD}>
+          <option value="all" data-i18n="admin-translations.filter.all">All</option>
+          <option value="missing" data-i18n="admin-translations.filter.missing">Missing</option>
+          <option value="stale" data-i18n="admin-translations.filter.stale">Needs updating</option>
+          <option value="done" data-i18n="admin-translations.filter.done">Translated</option>
+        </select>
+      </label>
+      <label class={LABEL}>
+        <span data-i18n="admin-translations.search">Search</span>
+        <input
+          data-translation-search
+          type="search"
+          autocomplete="off"
+          placeholder="Key or English text"
+          data-i18n-attr="placeholder=admin-translations.search-placeholder"
+          class={FIELD}
+        />
+      </label>
+    </div>
+
+    <div class="bg-surface sticky top-0 z-10 mt-8 flex flex-wrap items-center justify-between gap-4 py-3">
+      <p data-translation-count class="text-ink-muted text-[0.65rem] tracking-[0.2em] uppercase"></p>
+      <div class="flex flex-wrap items-center gap-4">
+        <p data-translation-status role="status" class="text-ink-muted text-sm"></p>
+        <button
+          type="button"
+          data-translation-save
+          disabled
+          class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast px-7 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:opacity-50"
+          data-i18n="admin-translations.save"
+        >
+          Save changes
+        </button>
+      </div>
+    </div>
+
+    <ul data-translation-list class="border-accent-contrast/60 bg-surface-raised mt-2 list-none border"></ul>
+  </section>
+
+</AdminLayout>
+
+<script>
+  import { mountTranslations } from "../../lib/i18n/admin-translations";
+
+  const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+  void mountTranslations({
+    picker: find("[data-translation-language]"),
+    filter: find("[data-translation-filter]"),
+    search: find("[data-translation-search]"),
+    list: find("[data-translation-list]"),
+    count: find("[data-translation-count]"),
+    status: find("[data-translation-status]"),
+    save: find("[data-translation-save]"),
+  });
+</script>

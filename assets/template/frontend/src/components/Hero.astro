@@ -1,0 +1,59 @@
+---
+import ConfigurableImage from "./images/ConfigurableImage.astro";
+import { getImage } from "../data/images";
+import { renderableForFile } from "../lib/images/renderable";
+
+const SIZES = "100vw";
+
+const { file, alt } = getImage("hero");
+// The default slot replaces the two calls to action.
+---
+
+<section class="relative isolate flex min-h-[70svh] items-end overflow-hidden">
+  <ConfigurableImage
+    image={renderableForFile(file, SIZES)}
+    alt={alt}
+    altKey="common.img.hero"
+    globalSlot="hero"
+    sizes={SIZES}
+    fetchpriority="high"
+    decoding="async"
+    class="absolute inset-0 -z-20 h-full w-full object-cover"
+  />
+  <div
+    class="from-surface-inverse/70 via-surface-inverse/30 to-surface-inverse/10 absolute inset-0 -z-10 bg-gradient-to-t"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="text-ink-inverse reveal mx-auto w-full max-w-6xl px-5 pt-40 pb-20 sm:px-8 sm:pb-24 lg:pb-28">
+    <h1
+      class="font-display max-w-3xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl"
+      data-i18n="common.hero.heading"
+    >
+      A starting point for your next project
+    </h1>
+    <p class="mt-6 max-w-xl text-base leading-relaxed sm:text-lg" data-i18n="common.hero.lead">
+      Sign-in, staff roles, languages, analytics and an admin back office are already here. Build your own
+      features on top.
+    </p>
+    <slot>
+    <div class="mt-10 flex flex-wrap gap-4">
+      <a
+        href="/about"
+        class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast rounded-pill px-7 py-3 text-sm font-semibold transition-opacity hover:opacity-90"
+        data-i18n="common.hero.primary"
+      >
+        Get started
+      </a>
+      <a
+        href="/about"
+        class="border-ink-inverse/70 hover:bg-ink-inverse/10 focus-visible:outline-accent-contrast rounded-pill border px-7 py-3 text-sm font-semibold transition-colors"
+        data-i18n="common.hero.secondary"
+      >
+        Learn more
+      </a>
+    </div>
+    </slot>
+  </div>
+</section>

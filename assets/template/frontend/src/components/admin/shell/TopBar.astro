@@ -1,0 +1,63 @@
+---
+import LanguageSelector from "../../LanguageSelector.astro";
+import AccountMenu from "./AccountMenu.astro";
+
+/**
+ * The back-office top bar (docs/ui-hints/3.1): the menu button that opens the
+ * sidebar below lg, the language selector,
+ * the role and two-step badges, and the account menu.
+ */
+const BADGE =
+  "border-line text-ink hidden rounded-pill border px-3 py-1 text-xs whitespace-nowrap md:inline-flex";
+---
+
+<div class="bg-surface-raised border-line sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-3 sm:gap-3 sm:px-6">
+  <button
+    type="button"
+    data-sidebar-toggle
+    aria-controls="admin-sidebar"
+    aria-expanded="false"
+    class="border-line text-ink focus-visible:outline-accent flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm lg:hidden"
+  >
+    <span aria-hidden="true">&#9776;</span>
+    <span data-i18n="shell.menu">Menu</span>
+  </button>
+
+  <div class="ms-auto flex items-center gap-2 sm:gap-3">
+    <LanguageSelector
+      buttonClass="border-line text-ink focus-visible:outline-accent aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse rounded-md border px-2 py-1 text-xs"
+      selectClass="border-line bg-surface text-ink focus-visible:outline-accent rounded-md border px-2 py-1.5 text-xs"
+    />
+    <span data-role-badge dir="auto" class={BADGE}></span>
+    <a href="/admin/account" data-two-step-badge dir="auto" class={`${BADGE} hover:border-accent focus-visible:outline-accent`}></a>
+    <AccountMenu />
+  </div>
+</div>
+
+<script>
+  import { readAuth, staffRole } from "../../../lib/auth/session";
+  import { roleLabelKey } from "../../../lib/auth/roles";
+  import { t } from "../../../lib/i18n/dictionary";
+
+  const auth = readAuth();
+  const role = staffRole(auth);
+  if (auth && role) {
+    document.querySelector("[data-role-badge]")!.textContent = t("shell.role", { role: t(roleLabelKey(role)) });
+    document.querySelector("[data-two-step-badge]")!.textContent = t(auth.user.twoStep ? "shell.two-step.on" : "shell.two-step.off");
+  }
+
+  // The sidebar is a drawer below lg: this button opens and closes it.
+  const toggle = document.querySelector<HTMLButtonElement>("[data-sidebar-toggle]")!;
+  const sidebar = document.querySelector<HTMLElement>("#admin-sidebar")!;
+  const setOpen = (open: boolean) => {
+    sidebar.toggleAttribute("data-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => setOpen(!sidebar.hasAttribute("data-open")));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar.hasAttribute("data-open")) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+</script>

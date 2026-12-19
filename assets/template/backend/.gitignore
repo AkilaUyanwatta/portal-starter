@@ -1,0 +1,3 @@
+
+# The country database for analytics: downloaded monthly (npm run geoip:update), never committed.
+data/geoip/

@@ -1,0 +1,36 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CallToAction from "../components/CallToAction.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "../data/site";
+
+// The site, and the organisation that runs it.
+const home = new URL("/", Astro.site ?? Astro.url.origin).href;
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: home,
+    description: SITE_DESCRIPTION,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: home,
+  },
+];
+---
+
+<BaseLayout title={SITE_TAGLINE} titleKey="common.tagline" description={SITE_DESCRIPTION} structuredData={structuredData}>
+  <Header slot="header" active="Home" />
+
+  <Hero />
+
+  <CallToAction />
+
+  <Footer slot="footer" />
+</BaseLayout>

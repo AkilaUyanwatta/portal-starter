@@ -1,0 +1,141 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { STAFF_ROLES } from "../../lib/auth/roles";
+
+/**
+ * The staff: who they are, their role, whether they can sign in and whether
+ * they use two-step login; and the form that invites someone new
+ * (lib/users/admin-list.ts). Administrators only; the layout and the API both
+ * check. `?role=` and `?twoStep=on|required|off` filter the list.
+ */
+const FIELD =
+  "border-line bg-surface focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-2.5 text-sm tracking-normal normal-case";
+const LABEL = "text-ink-muted block text-[0.65rem] tracking-[0.24em] uppercase";
+const TH = "px-3 py-3 text-start text-[0.65rem] font-normal tracking-[0.2em] uppercase";
+const PAGE_BUTTON =
+  "border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast border px-6 py-2.5 text-[0.7rem] tracking-[0.24em] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-accent";
+const ROLE_NAMES = { admin: "Administrator", editor: "Editor", viewer: "Viewer" };
+---
+
+<AdminLayout title="Users" titleKey="users.title" description="Invite staff and manage their access." section="users" ability="users.manage">
+  <section class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+  <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="users.title">Users</h1>
+  <p class="text-ink-muted mt-6 max-w-xl text-sm leading-relaxed" data-i18n="users.lead">
+    Everyone who works in the back office. Nobody is given a password: a new person is emailed a link and chooses
+    their own.
+  </p>
+
+  <form id="invite-user" class="border-accent-contrast/60 bg-surface-raised mt-12 border px-6 py-8 sm:px-8">
+    <h2 class="font-display text-xl font-light tracking-[0.02em]" data-i18n="users.invite.heading">Invite someone</h2>
+    <div class="mt-6 grid gap-5 sm:grid-cols-2">
+      <label class={LABEL}>
+        <span data-i18n="users.field.name">Name</span>
+        <input name="name" type="text" required maxlength="120" class={FIELD} />
+      </label>
+      <label class={LABEL}>
+        <span data-i18n="users.field.email">Email</span>
+        <input name="email" type="email" required maxlength="254" autocomplete="off" class={FIELD} />
+      </label>
+      <label class={LABEL}>
+        <span data-i18n="users.field.role">Role</span>
+        <select name="role" required class={FIELD}>
+          {STAFF_ROLES.map((role) => <option value={role} selected={role === "editor"} data-i18n={`roles.${role}`}>{ROLE_NAMES[role]}</option>)}
+        </select>
+      </label>
+      <label class={LABEL}>
+        <span data-i18n="users.field.end-date">End date (optional)</span>
+        <input name="expiresAt" type="date" class={FIELD} />
+      </label>
+    </div>
+    <label data-invite-two-step hidden class="mt-5 flex items-center gap-3 text-sm">
+      <input name="twoStepRequired" type="checkbox" class="accent-accent size-4" />
+      <span data-i18n="users.field.two-step-required">Two-step login required</span>
+    </label>
+    <p data-invite-error hidden role="alert" class="text-warning mt-4 text-sm"></p>
+    <p data-invite-notice hidden role="status" class="text-ink mt-4 text-sm"></p>
+    <button
+      type="submit"
+      data-i18n="users.invite.submit"
+      class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast mt-6 px-7 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85"
+    >
+      Send invitation
+    </button>
+  </form>
+
+  <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <label class={LABEL}>
+      <span data-i18n="users.filter.name">Filter by name</span>
+      <input data-filter-name type="text" placeholder="Any name" data-i18n-attr="placeholder=users.filter.name-placeholder" autocomplete="off" class={FIELD} />
+    </label>
+    <label class={LABEL}>
+      <span data-i18n="users.filter.email">Filter by email</span>
+      <input data-filter-email type="text" placeholder="Any address" data-i18n-attr="placeholder=users.filter.email-placeholder" autocomplete="off" class={FIELD} />
+    </label>
+    <label class={LABEL}>
+      <span data-i18n="users.filter.role">Role</span>
+      <select data-filter-role class={FIELD}>
+        <option value="" data-i18n="users.filter.any-role">Any role</option>
+        {STAFF_ROLES.map((role) => <option value={role} data-i18n={`roles.${role}`}>{ROLE_NAMES[role]}</option>)}
+      </select>
+    </label>
+    <label class={LABEL}>
+      <span data-i18n="users.filter.two-step">Two-step login</span>
+      <select data-filter-two-step class={FIELD}>
+        <option value="" data-i18n="users.filter.any-two-step">Anyone</option>
+        <option value="on" data-i18n="users.two-step.on">On</option>
+        <option value="required" data-i18n="users.two-step.required">Required, not set up yet</option>
+        <option value="off" data-i18n="users.two-step.off">Off</option>
+      </select>
+    </label>
+  </div>
+
+  <p data-list-status role="status" data-i18n="users.list.loading" class="text-ink-muted mt-8 text-sm">Loading people&hellip;</p>
+  <div class="border-accent-contrast/60 bg-surface-raised mt-4 overflow-x-auto border">
+    <table class="w-full min-w-[48rem] border-collapse text-sm">
+      <caption class="sr-only" data-i18n="users.title">Users</caption>
+      <thead class="border-line text-ink-muted border-b">
+        <tr>
+          <th scope="col" class={TH} data-i18n="users.field.name">Name</th>
+          <th scope="col" class={TH} data-i18n="users.field.email">Email</th>
+          <th scope="col" class={TH} data-i18n="users.field.role">Role</th>
+          <th scope="col" class={TH} data-i18n="users.col.status">Status</th>
+          <th scope="col" class={TH} data-i18n="users.col.two-step">Two-step login</th>
+          <th scope="col" class={TH} data-i18n="users.col.end-date">End date</th>
+        </tr>
+      </thead>
+      <tbody data-user-list></tbody>
+    </table>
+  </div>
+
+  <div class="mt-8 flex items-center justify-between gap-4">
+    <button type="button" data-page-prev class={PAGE_BUTTON}>
+      <span aria-hidden="true" class="inline-block rtl:-scale-x-100">&larr;</span>
+      <span data-i18n="users.page.previous">Previous</span>
+    </button>
+    <p data-page-label class="text-ink-muted text-[0.65rem] tracking-[0.2em] uppercase"></p>
+    <button type="button" data-page-next class={PAGE_BUTTON}>
+      <span data-i18n="users.page.next">Next</span>
+      <span aria-hidden="true" class="inline-block rtl:-scale-x-100">&rarr;</span>
+    </button>
+  </div>
+  </section>
+</AdminLayout>
+
+<template id="user-row">
+  <tr class="border-line border-b last:border-b-0 data-[state=inactive]:opacity-70">
+    <td class="px-3 py-3">
+      <a data-row-link class="font-display hover:text-accent focus-visible:outline-accent-contrast text-base font-light transition-colors"></a>
+    </td>
+    <td data-row-email class="text-ink-muted px-3 py-3 break-all"></td>
+    <td data-row-role class="px-3 py-3"></td>
+    <td data-row-status class="text-ink-muted px-3 py-3"></td>
+    <td data-row-two-step class="px-3 py-3"></td>
+    <td data-row-end class="text-ink-muted px-3 py-3"></td>
+  </tr>
+</template>
+
+<script>
+  import { mountUsers } from "../../lib/users/admin-list";
+
+  void mountUsers();
+</script>

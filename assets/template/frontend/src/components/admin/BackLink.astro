@@ -1,0 +1,15 @@
+---
+// "← Admin" above a staff page's heading. The arrow flips in right-to-left
+// languages; `i18n` is the dictionary key whose English is the slot's text.
+type Props = { href: string; i18n: string };
+
+const { href, i18n } = Astro.props;
+---
+
+<a
+  href={href}
+  class="text-accent-ink hover:text-accent focus-visible:outline-accent-contrast text-[0.65rem] tracking-[0.3em] uppercase transition-colors"
+>
+  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">&larr;</span>
+  <span data-i18n={i18n}><slot /></span>
+</a>

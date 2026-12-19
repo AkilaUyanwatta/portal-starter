@@ -1,0 +1,67 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import Sidebar from "../components/admin/shell/Sidebar.astro";
+import TopBar from "../components/admin/shell/TopBar.astro";
+import type { AdminSection } from "../components/admin/shell/nav";
+import { SITE_NAME } from "../data/site";
+import { AUTH_STORAGE_KEY } from "../lib/auth/session";
+import { STAFF_ROLES, rolesWith, type Ability } from "../lib/auth/roles";
+
+/**
+ * Every /admin page: the back-office shell (docs/ui-hints/3.1) around the
+ * page's content (the default slot, inside <main>). No public header or footer.
+ *
+ * Before anything paints, an inline check sends a signed-out visitor to
+ * /login, and someone whose role lacks `ability` to /admin/?denied=1 (the
+ * dashboard says why). It also marks <html data-staff-role>, so any element
+ * with `data-roles="admin editor"` (see roles.ts's `rolesWith`) is hidden
+ * from the other roles: the sidebar and the dashboard use it, pages may too.
+ * All of this is UX: the API answers 401/403 whatever the page shows.
+ */
+type Props = {
+  title: string;
+  titleKey: string;
+  description?: string;
+  /** The sidebar entry to mark as the current one; none for pages outside the sidebar (account). */
+  section?: AdminSection;
+  /** What the page needs; none means any signed-in staff member. */
+  ability?: Ability;
+};
+
+const { title, titleKey, description, section, ability } = Astro.props;
+const ROLE_CSS = STAFF_ROLES.map(
+  (role) => `html[data-staff-role="${role}"] [data-roles]:not([data-roles~="${role}"]){display:none!important}`,
+).join("");
+---
+
+<BaseLayout
+  title={title}
+  titleKey={titleKey}
+  description={description ?? `Staff tools of the ${SITE_NAME}.`}
+  mainClass="lg:ps-64"
+>
+  <Fragment slot="header">
+    <script is:inline define:vars={{ key: AUTH_STORAGE_KEY, roles: STAFF_ROLES, allowed: ability ? rolesWith(ability) : null }}>
+      // Runs before the rest of the page parses: no flash of a page that is about to go.
+      var leave = function (to) {
+        document.documentElement.style.visibility = "hidden";
+        location.replace(to);
+      };
+      var auth = null;
+      try {
+        auth = JSON.parse(localStorage.getItem(key) || "null");
+      } catch (error) {}
+      var role = auth && auth.token && auth.expiresAt > Date.now() && auth.user ? auth.user.role : null;
+      if (roles.indexOf(role) < 0) leave("/login");
+      else if (allowed && allowed.indexOf(role) < 0) leave("/admin/?denied=1");
+      else document.documentElement.setAttribute("data-staff-role", role);
+    </script>
+    <style is:inline set:html={ROLE_CSS}></style>
+    <Sidebar section={section} />
+    <header class="lg:ps-64">
+      <TopBar />
+    </header>
+  </Fragment>
+
+  <slot />
+</BaseLayout>

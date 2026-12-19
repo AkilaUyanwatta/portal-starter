@@ -1,0 +1,35 @@
+{
+  "name": "starter-app-frontend",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "astro check",
+    "build:images": "node scripts/build-images.mjs",
+    "site-password": "node scripts/site-password.mjs",
+    "prebuild": "npm run build:images",
+    "predev": "npm run build:images"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "astro": "^7.3.2",
+    "chart.js": "4.5.1",
+    "qrcode-generator": "2.0.4",
+    "tailwindcss": "^4.3.3"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "sharp": "0.35.4",
+    "typescript": "6.0.3"
+  }
+}

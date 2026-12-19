@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Token bindings. Utilities (bg-surface, font-display, py-section ...) point at
+ * CSS variables, and :root below holds the values.
+ */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-ink: var(--accent-ink);
+  --color-line: var(--line);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+
+  --font-display: var(--font-display-family);
+  --font-body: var(--font-body-family);
+
+  --radius-card: var(--card-radius);
+  --radius-pill: var(--pill-radius);
+
+  --spacing-section: var(--section-rhythm);
+}
+
+/* Neutral professional theme: navy ink, near-white surfaces, teal accent, small rounded corners. */
+:root {
+  --surface: #f8fafc;
+  --surface-raised: #ffffff;
+  --surface-inverse: #0f1b2d;
+  --ink: #0f1b2d;
+  --ink-muted: #475569;
+  --ink-inverse: #f8fafc;
+  --accent: #0f766e;
+  --accent-soft: #ccfbf1;
+  /* Decorative teal for borders and text on the dark inverse surface, and the
+     readable teal for small text on light surfaces. */
+  --accent-contrast: #2dd4bf;
+  --accent-ink: #115e59;
+  --focus-ring: #0f766e;
+  --line: #cbd5e1;
+  /* A plain green for positive states: readable on the light surfaces. */
+  --positive: #15803d;
+  /* A plain warning red, distinct from the teal accent: text awaiting review. */
+  --warning: #b91c1c;
+
+  /* A language whose letters Inter lacks names its own font (set on <html> by
+     the chosen language: lib/i18n/apply.ts and BaseLayout's head script). */
+  --font-display-family: var(--language-font, "Inter"), "Inter", system-ui, sans-serif;
+  --font-body-family: var(--language-font, "Inter"), "Inter", system-ui, sans-serif;
+
+  --card-radius: 0.75rem;
+  --pill-radius: 9999px;
+  --section-rhythm: 5rem;
+}
+
+@layer base {
+  /*
+   * Two-tone ring: the coloured outline carries the theme, the white halo keeps
+   * it visible where a section inverts to a dark surface.
+   */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 1px var(--surface);
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--ink-inverse);
+  }
+}
+
+/* Scroll-reveal. Elements start hidden only when JS will reveal them. */
+@utility reveal {
+  :where(html.js) & {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+      opacity 700ms ease,
+      transform 700ms ease;
+  }
+
+  :where(html.js) &.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :where(html.js) .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,105 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+/**
+ * The languages the site can be read in (lib/i18n/admin-languages.ts). Administrators
+ * only; the layout and the API both check.
+ */
+const FIELD = "border-line bg-surface focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-2.5 text-sm";
+const LABEL = "text-ink-muted block text-[0.65rem] tracking-[0.24em] uppercase";
+const TH = "px-3 py-3 text-start text-[0.65rem] font-normal tracking-[0.2em] uppercase";
+---
+
+<AdminLayout title="Languages" titleKey="admin-languages.title" description="The languages visitors can choose." section="languages" ability="settings.manage">
+
+  <section id="admin-content" class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <h1 class="font-display text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl" data-i18n="admin-languages.title">
+      Languages
+    </h1>
+    <p class="text-ink-muted mt-6 max-w-2xl text-sm leading-relaxed" data-i18n="admin-languages.lead">
+      The languages visitors can choose in the header, in this order. A new language starts switched off: translate the
+      site's text first, then switch it on.
+    </p>
+    <p class="text-ink-muted mt-2 max-w-2xl text-sm leading-relaxed" data-i18n="admin-languages.english-locked">
+      English is the original language: it is always on and left to right.
+    </p>
+
+    <p data-languages-status role="status" class="text-ink-muted mt-8 text-sm"></p>
+
+    <div class="border-accent-contrast/60 bg-surface-raised mt-4 overflow-x-auto border">
+      <table class="w-full min-w-[56rem] border-collapse text-sm">
+        <thead class="border-line text-ink-muted border-b">
+          <tr>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.native">Native name</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.english">English name</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.code">Code</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.dir">Direction</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.font">Font</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.enabled">Enabled</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.order">Order</th>
+            <th scope="col" class={TH} data-i18n="admin-languages.col.actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody data-languages></tbody>
+      </table>
+    </div>
+
+    <form id="add-language" class="border-accent-contrast/60 bg-surface-raised mt-12 border px-6 py-8 sm:px-8">
+      <h2 class="font-display text-xl font-light tracking-[0.02em]" data-i18n="admin-languages.add.heading">Add a language</h2>
+      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <label class={LABEL}>
+          <span data-i18n="admin-languages.add.code">Code</span>
+          <input name="code" type="text" required maxlength="35" autocomplete="off" dir="ltr" class={FIELD} />
+          <span class="mt-1 block text-xs tracking-normal normal-case" data-i18n="admin-languages.add.code-hint">
+            A language code, such as ar or pt-BR.
+          </span>
+        </label>
+        <label class={LABEL}>
+          <span data-i18n="admin-languages.add.name">Native name</span>
+          <input name="name" type="text" required maxlength="60" autocomplete="off" dir="auto" class={FIELD} />
+        </label>
+        <label class={LABEL}>
+          <span data-i18n="admin-languages.add.english">English name</span>
+          <input name="englishName" type="text" required maxlength="60" autocomplete="off" class={FIELD} />
+        </label>
+        <label class={LABEL}>
+          <span data-i18n="admin-languages.add.dir">Direction</span>
+          <select name="dir" required class={FIELD}>
+            <option value="ltr" data-i18n="admin-languages.dir.ltr">Left to right</option>
+            <option value="rtl" data-i18n="admin-languages.dir.rtl">Right to left</option>
+          </select>
+        </label>
+        <label class={LABEL}>
+          <span data-i18n="admin-languages.add.font-family">Font family (optional)</span>
+          <input name="fontFamily" type="text" maxlength="100" autocomplete="off" class={FIELD} />
+        </label>
+        <label class={`${LABEL} lg:col-span-3`}>
+          <span data-i18n="admin-languages.add.font-href">Google Fonts stylesheet address (optional)</span>
+          <input name="fontHref" type="url" maxlength="500" autocomplete="off" dir="ltr" class={FIELD} />
+        </label>
+      </div>
+      <p class="text-ink-muted mt-3 text-xs" data-i18n="admin-languages.add.font-hint">
+        Only for a language whose letters the site's font lacks: the family name and its fonts.googleapis.com address,
+        both or neither.
+      </p>
+      <button
+        type="submit"
+        class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast mt-6 px-7 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:opacity-50"
+        data-i18n="admin-languages.add.submit"
+      >
+        Add language
+      </button>
+    </form>
+  </section>
+
+</AdminLayout>
+
+<script>
+  import { mountLanguages } from "../../lib/i18n/admin-languages";
+
+  void mountLanguages(
+    document.querySelector<HTMLElement>("[data-languages]")!,
+    document.querySelector<HTMLElement>("[data-languages-status]")!,
+    document.querySelector<HTMLFormElement>("#add-language")!,
+  );
+</script>

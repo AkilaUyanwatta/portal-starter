@@ -1,0 +1,136 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import BackLink from "../../components/admin/BackLink.astro";
+import ActivityLog from "../../components/admin/ActivityLog.astro";
+import { STAFF_ROLES } from "../../lib/auth/roles";
+
+/**
+ * One person (?id=<id>): their details, role, end date, two-step login,
+ * links, and what they have done (lib/users/admin-user.ts). Named in the query
+ * string because a static build cannot prerender a route per user.
+ * Administrators only; the API decides everything that matters.
+ */
+const PANEL = "border-accent-contrast/60 bg-surface-raised border px-6 py-8 sm:px-8";
+const FIELD =
+  "border-line bg-surface focus-visible:outline-accent-contrast block w-full border px-4 py-2.5 text-sm tracking-normal normal-case";
+const LABEL = "text-ink-muted block text-[0.65rem] tracking-[0.24em] uppercase";
+const BUTTON =
+  "bg-accent text-ink-inverse focus-visible:outline-accent-contrast px-6 py-2.5 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85";
+const OUTLINE =
+  "border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast border px-6 py-2.5 text-[0.7rem] tracking-[0.24em] uppercase transition-colors";
+const ROLE_NAMES = { admin: "Administrator", editor: "Editor", viewer: "Viewer" };
+---
+
+<AdminLayout title="User" titleKey="users.person.title" description="Manage one person's access." section="users" ability="users.manage">
+  <section class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+  <BackLink href="/admin/users" i18n="users.back-to-list">All users</BackLink>
+
+  <p data-editor-status role="status" data-i18n="admin-shared.loading" class="text-ink-muted mt-8 text-sm">Loading&hellip;</p>
+
+  <div data-editor-body hidden>
+    <h1 data-user-name class="font-display mt-5 text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl"></h1>
+    <p data-user-email class="text-ink-muted mt-3 text-sm"></p>
+    <p data-user-status class="text-accent-ink mt-2 text-[0.65rem] tracking-[0.24em] uppercase"></p>
+    <p data-self-note hidden data-i18n="users.person.self-note" class="text-ink-muted mt-3 max-w-xl text-sm italic">
+      This is your own account. You cannot disable it, delete it, give it an end date or change your own role: ask
+      another administrator.
+    </p>
+
+    <p data-person-message hidden class="mt-6 max-w-xl text-sm"></p>
+
+    <div class={`${PANEL} mt-8 space-y-8`}>
+      <form id="details-form" class="flex flex-wrap items-end gap-3">
+        <label class={`${LABEL} min-w-56 flex-1`}>
+          <span data-i18n="users.field.name">Name</span>
+          <input data-name-input type="text" required maxlength="120" class={`${FIELD} mt-2`} />
+        </label>
+        <label class={`${LABEL} min-w-56 flex-1`}>
+          <span data-i18n="users.field.email">Email</span>
+          <input data-email-input type="email" required maxlength="254" autocomplete="off" class={`${FIELD} mt-2`} />
+        </label>
+        <button type="submit" class={BUTTON} data-i18n="users.person.save-details">Save details</button>
+      </form>
+
+      <div data-role-block class="border-line border-t pt-6">
+        <label class={`${LABEL} max-w-xs`}>
+          <span data-i18n="users.field.role">Role</span>
+          <select data-role-select class={`${FIELD} mt-2`}>
+            {STAFF_ROLES.map((role) => <option value={role} data-i18n={`roles.${role}`}>{ROLE_NAMES[role]}</option>)}
+          </select>
+        </label>
+        <p class="text-ink-muted mt-3 max-w-xl text-xs leading-relaxed" data-i18n="users.role.hint">
+          Administrators manage everything. Editors work with the content. Viewers can
+          only read. A change applies at their next sign-in.
+        </p>
+      </div>
+
+      <div data-expiry-block class="border-line border-t pt-6">
+        <form id="expiry-form" class="flex flex-wrap items-end gap-3">
+          <label class={LABEL}>
+            <span data-i18n="users.expiry.label">Access ends after</span>
+            <input data-expiry-input type="date" class={`${FIELD} mt-2`} />
+          </label>
+          <button type="submit" class={BUTTON} data-i18n="users.expiry.save">Save date</button>
+          <button type="button" data-expiry-clear class={OUTLINE} data-i18n="users.expiry.clear">No end date</button>
+        </form>
+        <p class="text-ink-muted mt-3 max-w-xl text-xs leading-relaxed" data-i18n="users.expiry.hint">
+          Checked when they sign in. Someone already signed in keeps working until their session ends, up to an hour.
+        </p>
+      </div>
+
+      <div class="border-line border-t pt-6">
+        <h2 class="text-ink-muted text-[0.65rem] tracking-[0.24em] uppercase" data-i18n="users.col.two-step">Two-step login</h2>
+        <p data-two-step-state class="mt-2 text-sm"></p>
+        <label data-two-step-required-block hidden class="mt-4 flex items-center gap-3 text-sm">
+          <input data-two-step-required type="checkbox" class="accent-accent size-4" />
+          <span data-i18n="users.field.two-step-required">Two-step login required</span>
+        </label>
+        <button type="button" data-two-step-reset hidden class={`${OUTLINE} mt-4`} data-i18n="users.two-step.reset">
+          Reset two-step login
+        </button>
+        <p class="text-ink-muted mt-3 max-w-xl text-xs leading-relaxed" data-i18n="users.two-step.hint">
+          Resetting turns their two-step login off, for when they have lost their phone. If two-step login is required
+          for them, they set it up again at their next sign-in.
+        </p>
+      </div>
+
+      <div class="border-line flex flex-wrap items-center gap-3 border-t pt-6">
+        <button type="button" data-status-toggle class={OUTLINE}></button>
+        <button type="button" data-resend-invite hidden class={OUTLINE} data-i18n="users.resend.button">
+          Send the invitation again
+        </button>
+        <button type="button" data-send-reset hidden class={OUTLINE} data-i18n="users.reset.button">
+          Send a password reset link
+        </button>
+      </div>
+
+      <div data-delete-block class="border-line border-t pt-6">
+        <button
+          type="button"
+          data-delete-user
+          data-i18n="users.delete.button"
+          class="text-warning hover:text-ink focus-visible:outline-accent-contrast text-[0.7rem] tracking-[0.24em] uppercase transition-colors"
+        >
+          Delete this account
+        </button>
+        <p class="text-ink-muted mt-2 max-w-xl text-xs leading-relaxed" data-i18n="users.delete.hint">
+          Removes the account for good. What they did stays in the record. To stop someone signing in but keep the
+          account, disable it instead.
+        </p>
+      </div>
+    </div>
+
+    <h2 class="font-display mt-14 text-2xl font-light tracking-[0.02em]" data-i18n="users.activity.heading">Activity</h2>
+    <p class="text-ink-muted mt-2 max-w-xl text-xs leading-relaxed" data-i18n="users.activity.lead">
+      What this person has done, newest first.
+    </p>
+    <ActivityLog />
+  </div>
+  </section>
+</AdminLayout>
+
+<script>
+  import { mountUser } from "../../lib/users/admin-user";
+
+  void mountUser();
+</script>

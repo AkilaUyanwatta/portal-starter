@@ -1,0 +1,65 @@
+---
+import { SITE_NAME } from "../../../data/site";
+import { ENGLISH_TEXTS } from "../../../lib/i18n/dictionary";
+import { rolesWith } from "../../../lib/auth/roles";
+import { ADMIN_NAV, type AdminSection, type NavEntry } from "./nav";
+
+/**
+ * The back-office sidebar: at the inline start (the right in right-to-left
+ * languages), a drawer under the top bar below lg, opened by TopBar's menu
+ * button. Entries carry `data-roles`, so AdminLayout's rules hide what the
+ * signed-in role cannot use; a group goes when all of its entries do.
+ */
+type Props = { section?: AdminSection };
+
+const { section } = Astro.props;
+const english = (key: string) => ENGLISH_TEXTS[key] ?? key;
+const groupRoles = (entries: NavEntry[]) => [...new Set(entries.flatMap((entry) => rolesWith(entry.ability)))].join(" ");
+---
+
+<nav
+  id="admin-sidebar"
+  aria-label="Back office"
+  data-i18n-attr="aria-label=shell.nav.label"
+  class="bg-surface-raised border-line fixed start-0 top-16 bottom-0 z-40 hidden w-64 flex-col overflow-y-auto border-e shadow-xl data-open:flex lg:top-0 lg:flex lg:shadow-none"
+>
+  <a
+    href="/admin"
+    class="border-line focus-visible:outline-accent hidden h-16 shrink-0 flex-col justify-center border-b px-5 lg:flex"
+  >
+    <span class="font-display text-ink truncate text-base font-bold tracking-tight">{SITE_NAME}</span>
+    <span class="text-ink-muted text-[0.65rem] tracking-[0.24em] uppercase" data-i18n="shell.back-office">Back office</span>
+  </a>
+
+  <div class="flex flex-col gap-6 px-3 py-5">
+    {
+      ADMIN_NAV.map((group) => (
+        <div data-roles={groupRoles(group.entries)}>
+          {group.id && (
+            <p
+              id={`admin-nav-${group.id}`}
+              class="text-ink-muted px-3 pb-2 text-[0.65rem] tracking-[0.24em] uppercase"
+              data-i18n={`shell.group.${group.id}`}
+            >
+              {english(`shell.group.${group.id}`)}
+            </p>
+          )}
+          <ul class="flex list-none flex-col gap-1" aria-labelledby={group.id ? `admin-nav-${group.id}` : undefined}>
+            {group.entries.map((entry) => (
+              <li data-roles={rolesWith(entry.ability).join(" ")}>
+                <a
+                  href={entry.href}
+                  aria-current={entry.id === section ? "page" : undefined}
+                  class="text-ink hover:bg-surface aria-[current=page]:bg-surface-inverse aria-[current=page]:text-ink-inverse focus-visible:outline-accent block rounded-md px-3 py-2 text-sm transition-colors"
+                  data-i18n={`shell.nav.${entry.id}`}
+                >
+                  {english(`shell.nav.${entry.id}`)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</nav>

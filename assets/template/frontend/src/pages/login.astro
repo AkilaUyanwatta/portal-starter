@@ -1,0 +1,220 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import TwoStep from "../components/auth/TwoStep.astro";
+import { SITE_NAME } from "../data/site";
+---
+
+<BaseLayout
+  title="Sign in" titleKey="auth.login.heading"
+  description={`Sign in for staff of the ${SITE_NAME}.`}
+>
+  <Header slot="header" />
+
+  <section class="mx-auto flex w-full max-w-6xl justify-center px-5 py-20 sm:px-8 sm:py-28">
+    <div class="border-accent-contrast/60 reveal w-full max-w-md border px-6 py-12 sm:px-10">
+      <p class="text-accent-contrast text-center text-[0.65rem] tracking-[0.3em] uppercase" data-i18n="admin-shared.staff-access">
+        Staff Access
+      </p>
+      <h1
+        class="font-display mt-4 text-center text-4xl leading-none font-light tracking-[0.02em] sm:text-5xl"
+        data-i18n="auth.login.heading"
+      >
+        Sign in
+      </h1>
+      <p data-login-lead class="text-ink-muted mt-6 text-center text-sm leading-relaxed">
+        This area is reserved for staff of the {SITE_NAME}.
+      </p>
+      <p
+        id="login-ended"
+        role="status"
+        hidden
+        data-i18n="auth.login.ended"
+        class="border-line text-ink mt-6 border px-4 py-3 text-sm leading-relaxed"
+      >
+        You were signed out because there was no activity for a while. Please sign in again.
+      </p>
+
+      <div data-password-step>
+      <form id="login-form" class="mt-10 space-y-6" novalidate>
+        <div>
+          <label
+            for="email"
+            data-i18n="auth.login.email"
+            class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase"
+          >
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            class="bg-surface-raised border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-3 text-sm"
+          />
+        </div>
+
+        <div>
+          <label
+            for="password"
+            data-i18n="auth.login.password"
+            class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase"
+          >
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            class="bg-surface-raised border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-3 text-sm"
+          />
+        </div>
+
+        <p
+          id="login-error"
+          role="alert"
+          hidden
+          class="border-accent text-accent border px-4 py-3 text-sm leading-relaxed"
+        >
+        </p>
+
+        <button
+          type="submit"
+          data-i18n="auth.login.submit"
+          class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast w-full px-8 py-3.5 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          Sign in
+        </button>
+      </form>
+
+      <div class="border-line mt-8 border-t pt-6">
+        <button
+          type="button"
+          data-forgot-toggle
+          aria-expanded="false"
+          aria-controls="forgot-panel"
+          data-i18n="auth.forgot.toggle"
+          class="text-accent-ink hover:text-accent focus-visible:outline-accent-contrast text-[0.65rem] tracking-[0.24em] uppercase transition-colors"
+        >
+          Forgot your password?
+        </button>
+
+        <div id="forgot-panel" data-forgot-panel hidden class="mt-5">
+          <form id="forgot-form" class="space-y-4" novalidate>
+            <div>
+              <label
+                for="forgot-email"
+                data-i18n="auth.forgot.email"
+                class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase"
+              >
+                Your email
+              </label>
+              <input
+                id="forgot-email"
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                class="bg-surface-raised border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-3 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              data-i18n="auth.forgot.submit"
+              class="border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast w-full border px-8 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Send me a link
+            </button>
+          </form>
+          <p
+            data-forgot-status
+            role="status"
+            hidden
+            class="text-ink-muted text-sm leading-relaxed"
+          >
+          </p>
+        </div>
+      </div>
+      </div>
+
+      <div class="mt-10"><TwoStep /></div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>
+
+<script>
+  import { mountForgotPassword } from "../lib/auth/forgot-password";
+  import { API_BASE, errorMessage } from "../lib/auth/session";
+  import { continueSignIn, type SignInAnswer } from "../lib/auth/two-step";
+  import { t } from "../lib/i18n/dictionary";
+  import { SITE_NAME } from "../data/site";
+
+  // The site's name sits inside the sentence, so the sentence is filled here.
+  document.querySelector<HTMLElement>("[data-login-lead]")!.textContent = t("auth.login.lead", { site: SITE_NAME });
+
+  mountForgotPassword();
+
+  // Arrived here from lib/auth/idle.ts after an inactivity sign-out: say why,
+  // then drop the marker so a reload or a bookmark does not repeat it.
+  if (new URLSearchParams(window.location.search).get("ended") === "idle") {
+    document.querySelector<HTMLElement>("#login-ended")!.hidden = false;
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#login-form")!;
+  const passwordStep = document.querySelector<HTMLElement>("[data-password-step]")!;
+  const errorEl = document.querySelector<HTMLParagraphElement>("#login-error")!;
+  const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+  function showError(message: string | null) {
+    errorEl.textContent = message ?? "";
+    errorEl.hidden = !message;
+  }
+
+  /** Back to the password, after the two-step screens (spent challenge, or "Start again"). */
+  function restart(message: string | null) {
+    passwordStep.hidden = false;
+    field("password").value = "";
+    showError(message);
+    field(field("email").value ? "password" : "email").focus();
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showError(null);
+    submitButton.disabled = true;
+
+    try {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: field("email").value, password: field("password").value }),
+      });
+
+      if (response.ok) {
+        const answer = (await response.json()) as SignInAnswer;
+        // A session goes straight to the staff tools; a two-step step replaces the password form.
+        if (!("token" in answer)) passwordStep.hidden = true;
+        continueSignIn(answer, { root: document.querySelector<HTMLElement>("[data-two-step]")!, onRestart: restart });
+        return;
+      }
+
+      showError(
+        response.status === 400 || response.status === 401 || response.status === 429
+          ? await errorMessage(response, t("auth.login.failed"))
+          : t("auth.login.failed"),
+      );
+    } catch {
+      showError(t("admin-shared.unreachable"));
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+</script>

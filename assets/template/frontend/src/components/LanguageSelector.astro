@@ -1,0 +1,27 @@
+---
+import { ENGLISH } from "../lib/i18n/lang";
+
+/**
+ * The language selector: the public header and the staff top bar both show it,
+ * once per page (the ids are fixed). Up to four languages show as buttons
+ * (docs/ui-hints/1.1), more as a list; hidden while English is the only one.
+ * `buttonClass` styles the buttons the script draws, `selectClass` the list.
+ */
+type Props = { buttonClass: string; selectClass: string; class?: string };
+
+const { buttonClass, selectClass, class: boxClass } = Astro.props;
+---
+
+<div id="site-language-box" hidden class={boxClass} data-button-class={buttonClass}>
+  <div id="site-language-buttons" role="group" aria-label="Language" data-i18n-attr="aria-label=common.language" class="flex items-center gap-1.5"></div>
+  <label for="site-language" class="sr-only" data-i18n="common.language">Language</label>
+  <select id="site-language" hidden class={selectClass}>
+    <option value={ENGLISH.code} lang={ENGLISH.code} class="text-ink">{ENGLISH.name}</option>
+  </select>
+</div>
+
+<script>
+  import { mountLanguageSelector } from "../lib/i18n/selector";
+
+  mountLanguageSelector();
+</script>

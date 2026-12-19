@@ -1,0 +1,73 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import CodeInput from "../../components/auth/CodeInput.astro";
+import TwoStep from "../../components/auth/TwoStep.astro";
+
+/**
+ * The signed-in person's own account: name and role (read only for now), how
+ * to change the password, and their two-step login (on, off, new backup
+ * codes). lib/auth/account.ts runs it.
+ */
+const DT = "text-ink-muted text-[0.65rem] tracking-[0.24em] uppercase";
+const BUTTON =
+  "border-accent text-accent hover:bg-accent hover:text-ink-inverse focus-visible:outline-accent-contrast border px-5 py-2.5 text-[0.7rem] tracking-[0.2em] uppercase transition-colors disabled:opacity-50";
+const PRIMARY =
+  "bg-accent text-ink-inverse focus-visible:outline-accent-contrast px-5 py-2.5 text-[0.7rem] tracking-[0.2em] uppercase transition-opacity hover:opacity-85 disabled:opacity-50";
+---
+
+<AdminLayout title="Your account" titleKey="account.title">
+  <section class="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+    <h1 class="font-display text-3xl font-semibold tracking-tight sm:text-4xl" data-i18n="account.title">Your account</h1>
+
+    <dl class="border-line bg-surface-raised mt-8 grid gap-5 border px-6 py-6 sm:grid-cols-[10rem_1fr]">
+      <dt class={DT} data-i18n="account.name">Name</dt>
+      <dd>
+        <span data-account-field="name" class="text-ink"></span>
+        <p class="text-ink-muted mt-1 text-xs" data-i18n="account.name-note">Ask an administrator if your name needs changing.</p>
+      </dd>
+      <dt class={DT} data-i18n="account.role">Role</dt>
+      <dd data-account-field="role" class="text-ink"></dd>
+      <dt class={DT} data-i18n="account.password">Password</dt>
+      <dd class="text-ink-muted text-sm" data-i18n="account.password-note">
+        To change your password, sign out and use “Forgot your password?” on the sign-in page.
+      </dd>
+    </dl>
+
+    <section aria-labelledby="two-step-heading" class="border-line bg-surface-raised mt-8 border px-6 py-6">
+      <h2 id="two-step-heading" class="font-display text-2xl font-light tracking-[0.02em]" data-i18n="account.two-step.heading">
+        Two-step login
+      </h2>
+      <div data-two-step-summary class="mt-4 space-y-4">
+        <p data-status role="status" class="text-ink text-sm" data-i18n="admin-shared.loading">Loading…</p>
+        <p data-required hidden class="text-ink-muted text-sm" data-i18n="account.two-step.required">
+          Your administrator requires two-step login, so it cannot be turned off.
+        </p>
+        <p data-codes-left hidden class="text-ink-muted text-sm"></p>
+        <p data-notice role="status" hidden class="border-positive text-positive border px-4 py-3 text-sm"></p>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" data-turn-on hidden class={PRIMARY} data-i18n="account.two-step.turn-on">Turn on two-step login</button>
+          <button type="button" data-ask="new-codes" hidden class={BUTTON} data-i18n="account.two-step.new-codes">Get new backup codes</button>
+          <button type="button" data-ask="turn-off" hidden class={BUTTON} data-i18n="account.two-step.turn-off">Turn off two-step login</button>
+        </div>
+
+        <form data-code-form hidden novalidate class="border-line space-y-4 border-t pt-5">
+          <p data-code-lead class="text-ink text-sm"></p>
+          <CodeInput id="account-code" />
+          <p data-error role="alert" hidden class="border-accent text-accent border px-4 py-3 text-sm"></p>
+          <div class="flex flex-wrap gap-3">
+            <button type="submit" class={PRIMARY} data-i18n="account.two-step.confirm">Confirm</button>
+            <button type="button" data-code-cancel class={BUTTON} data-i18n="account.two-step.cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="mt-4 max-w-md"><TwoStep cancelKey="account.two-step.cancel" /></div>
+    </section>
+  </section>
+</AdminLayout>
+
+<script>
+  import { mountAccount } from "../../lib/auth/account";
+
+  void mountAccount();
+</script>

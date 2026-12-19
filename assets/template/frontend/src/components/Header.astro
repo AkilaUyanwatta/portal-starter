@@ -1,0 +1,191 @@
+---
+import { NAV_ITEMS, SITE_NAME, SITE_TAGLINE } from "../data/site";
+import LanguageSelector from "./LanguageSelector.astro";
+
+type Props = { active?: string };
+
+const { active } = Astro.props;
+const linkClass =
+  "border-b border-transparent pb-1 text-[0.7rem] tracking-[0.22em] uppercase transition-colors hover:border-accent-contrast hover:text-accent";
+---
+
+<header class="bg-surface">
+  <div
+    class="bg-surface-inverse text-ink-inverse border-accent-contrast/40 border-b"
+  >
+    <div
+      class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2.5 text-[0.62rem] tracking-[0.24em] uppercase sm:px-8"
+    >
+      <p class="hidden sm:block" data-i18n="common.tagline">{SITE_TAGLINE}</p>
+      <LanguageSelector
+        buttonClass="border-accent-contrast/50 focus-visible:outline-accent-contrast aria-pressed:bg-ink-inverse aria-pressed:text-surface-inverse border px-2 py-0.5 text-[0.7rem] tracking-normal normal-case"
+        selectClass="border-accent-contrast/50 focus-visible:outline-accent-contrast border bg-transparent px-1.5 py-1 text-[0.65rem] tracking-[0.08em] normal-case"
+      />
+
+      <div id="auth-signed-out" class="flex items-center">
+        <a
+          href="/login"
+          class="hover:text-accent-contrast focus-visible:outline-accent-contrast border-b border-transparent pb-0.5 transition-colors"
+          data-i18n="common.login"
+        >
+          Login
+        </a>
+      </div>
+
+      <div id="auth-signed-in" hidden class="flex items-center gap-4">
+        <span id="auth-user-name" class="hidden sm:inline"></span>
+        <a
+          href="/admin"
+          id="auth-admin"
+          hidden
+          class="hover:text-accent-contrast focus-visible:outline-accent-contrast border-b border-transparent pb-0.5 transition-colors"
+          data-i18n="common.admin"
+        >
+          Admin
+        </a>
+        <button
+          type="button"
+          id="auth-logout"
+          class="hover:text-accent-contrast focus-visible:outline-accent-contrast border-b border-transparent pb-0.5 transition-colors"
+          data-i18n="common.logout"
+        >
+          Log out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="border-line border-b">
+    <div class="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8">
+      <a href="/" class="text-ink font-display block text-center text-2xl font-bold tracking-tight sm:text-3xl">
+        {SITE_NAME}
+      </a>
+    </div>
+  </div>
+
+  <nav aria-label="Primary" data-i18n-attr="aria-label=common.nav.primary" class="border-accent-contrast/50 border-b">
+    <ul
+      class="mx-auto hidden w-full max-w-6xl list-none flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-4 sm:px-8 lg:flex"
+    >
+      {
+        NAV_ITEMS.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={item.label === active ? "page" : undefined}
+              class={
+                item.label === active
+                  ? `${linkClass} border-accent-contrast text-accent`
+                  : linkClass
+              }
+              data-i18n={item.key}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <details class="group mx-auto w-full max-w-6xl px-5 py-3 sm:px-8 lg:hidden">
+      <summary
+        class="border-accent-contrast/60 text-accent mx-auto flex w-fit cursor-pointer list-none items-center gap-3 border px-5 py-2.5 text-[0.68rem] tracking-[0.24em] uppercase [&::-webkit-details-marker]:hidden"
+      >
+        <span aria-hidden="true" class="group-open:hidden">&#9776;</span>
+        <span aria-hidden="true" class="hidden group-open:inline">&#10005;</span>
+        <span data-i18n="common.navigation">Navigation</span>
+      </summary>
+      <ul class="border-accent-contrast/40 mt-4 list-none border-t">
+        {
+          NAV_ITEMS.map((item) => (
+            <li class="border-accent-contrast/25 border-b">
+              <a
+                href={item.href}
+                aria-current={item.label === active ? "page" : undefined}
+                class={`block py-3 text-center text-[0.72rem] tracking-[0.22em] uppercase ${
+                  item.label === active ? "text-accent" : "text-ink"
+                }`}
+                data-i18n={item.key}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ul class="border-accent-contrast/40 list-none border-t">
+        <li id="auth-signed-out-mobile" class="border-accent-contrast/25 border-b">
+          <a
+            href="/login"
+            class="block py-3 text-center text-[0.72rem] tracking-[0.22em] text-ink uppercase"
+            data-i18n="common.login"
+          >
+            Login
+          </a>
+        </li>
+        <li
+          id="auth-signed-in-mobile"
+          hidden
+          class="border-accent-contrast/25 flex items-center justify-center gap-4 border-b py-3"
+        >
+          <span id="auth-user-name-mobile" class="text-[0.72rem] tracking-[0.22em] uppercase"
+          ></span>
+          <a
+            href="/admin"
+            id="auth-admin-mobile"
+            hidden
+            class="text-accent text-[0.72rem] tracking-[0.22em] uppercase"
+            data-i18n="common.admin"
+          >
+            Admin
+          </a>
+          <button
+            type="button"
+            id="auth-logout-mobile"
+            class="text-accent text-[0.72rem] tracking-[0.22em] uppercase"
+            data-i18n="common.logout"
+          >
+            Log out
+          </button>
+        </li>
+      </ul>
+    </details>
+  </nav>
+</header>
+
+<script>
+  import { clearSession, readAuth, staffRole } from "../lib/auth/session";
+
+  const show = (selector: string, visible: boolean) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (element) element.hidden = !visible;
+  };
+  const setText = (selector: string, text: string) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (element) element.textContent = text;
+  };
+
+  const auth = readAuth();
+  if (auth) {
+    show("#auth-signed-out", false);
+    show("#auth-signed-in", true);
+    show("#auth-signed-out-mobile", false);
+    show("#auth-signed-in-mobile", true);
+    setText("#auth-user-name", auth.user.name);
+    setText("#auth-user-name-mobile", auth.user.name);
+
+    // The Admin link for any staff role. An affordance only: the server guards
+    // every admin route, so a hand-edited localStorage buys nothing.
+    const staff = staffRole(auth) !== null;
+    show("#auth-admin", staff);
+    show("#auth-admin-mobile", staff);
+  }
+
+  function logout() {
+    clearSession();
+    window.location.reload();
+  }
+
+  document.querySelector("#auth-logout")?.addEventListener("click", logout);
+  document.querySelector("#auth-logout-mobile")?.addEventListener("click", logout);
+</script>

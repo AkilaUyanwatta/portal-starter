@@ -1,0 +1,64 @@
+---
+import type { SlotKey } from "../../lib/global-images/types";
+import type { RenderableImage } from "../../lib/images/types";
+
+/**
+ * Renders one build time image as a plain <img>.
+ *
+ * `globalSlot` marks it replaceable by an admin. The site is static, so the
+ * uploaded image is swapped in by the browser after the page loads, by
+ * lib/global-images/client.ts. Nothing here knows what a slot means beyond
+ * its name.
+ *
+ * No astro:assets on purpose: every width is generated ahead of time by
+ * scripts/build-images.mjs.
+ */
+type Props = {
+  /** Null only when the manifest has no entry for the file. */
+  image: RenderableImage | null;
+  alt: string;
+  /** The dictionary key of the alt text (lib/i18n), so it follows the chosen language. */
+  altKey?: string;
+  /** The slot whose uploaded image replaces this one, when there is one. */
+  globalSlot?: SlotKey;
+  sizes?: string;
+  loading?: "lazy" | "eager";
+  fetchpriority?: "high" | "low" | "auto";
+  decoding?: "async" | "sync" | "auto";
+  class?: string;
+  style?: string;
+};
+
+const {
+  image,
+  alt,
+  altKey,
+  globalSlot,
+  sizes,
+  loading,
+  fetchpriority,
+  decoding,
+  class: className,
+  style,
+} = Astro.props;
+---
+
+{
+  image && (
+    <img
+      src={image.src}
+      srcset={image.srcset}
+      alt={alt}
+      data-i18n-attr={altKey ? `alt=${altKey}` : undefined}
+      sizes={sizes ?? image.sizes}
+      loading={loading}
+      fetchpriority={fetchpriority}
+      decoding={decoding}
+      width={image.width}
+      height={image.height}
+      style={style}
+      class={className}
+      data-global-image={globalSlot}
+    />
+  )
+}

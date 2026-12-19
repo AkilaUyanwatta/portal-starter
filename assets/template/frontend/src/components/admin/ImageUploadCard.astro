@@ -1,0 +1,394 @@
+---
+// Generic upload card for a single image setting. Knows nothing about which
+// setting it renders: the caller supplies the copy, the current preview and the
+// endpoint. Reusable for any future "one image, replaceable, resettable to a
+// default" control, not just global image slots.
+type Props = {
+  label: string;
+  description: string;
+  previewSrc: string | null;
+  isCustom: boolean;
+  endpoint: string;
+  accept: string;
+  maxBytes: number;
+};
+
+const { label, description, previewSrc, isCustom, endpoint, accept, maxBytes } =
+  Astro.props;
+---
+
+<div
+  class="image-upload-card border-accent-contrast/60 bg-surface-raised border px-6 py-8"
+  data-endpoint={endpoint}
+  data-accept={accept}
+  data-max-bytes={maxBytes}
+>
+  <div class="flex items-start justify-between gap-4">
+    <h2
+      data-role="label"
+      class="font-display text-ink text-lg font-light tracking-[0.02em]"
+    >
+      {label}
+    </h2>
+    <span
+      data-role="badge"
+      data-i18n={isCustom ? "global-images.card.custom" : "global-images.card.default"}
+      class={`shrink-0 border px-3 py-1 text-[0.62rem] tracking-[0.2em] uppercase ${
+        isCustom ? "border-accent text-accent" : "border-line text-ink-muted"
+      }`}
+    >
+      {isCustom ? "Custom" : "Default"}
+    </span>
+  </div>
+
+  <p data-role="description" class="text-ink-muted mt-2 text-sm leading-relaxed">
+    {description}
+  </p>
+
+  <div
+    class="border-line bg-surface relative mt-6 flex h-48 w-full items-center justify-center overflow-hidden border"
+  >
+    <img
+      data-role="preview"
+      src={previewSrc ?? undefined}
+      alt=""
+      width="400"
+      height="192"
+      class={`h-full w-full object-cover ${previewSrc ? "" : "hidden"}`}
+    />
+    <span
+      data-role="preview-empty"
+      data-i18n="global-images.card.no-image"
+      class={`text-ink-muted text-[0.65rem] tracking-[0.2em] uppercase ${
+        previewSrc ? "hidden" : ""
+      }`}
+    >
+      No image
+    </span>
+  </div>
+
+  <div class="mt-6">
+    <label
+      data-role="file-label"
+      data-i18n="global-images.card.choose"
+      class="text-ink-muted block text-[0.7rem] tracking-[0.24em] uppercase"
+    >
+      Choose file
+    </label>
+    <input
+      data-role="file-input"
+      type="file"
+      accept={accept}
+      class="bg-surface border-line text-ink focus-visible:outline-accent-contrast mt-2 block w-full border px-4 py-3 text-sm"
+    />
+  </div>
+
+  <p
+    data-role="error"
+    role="alert"
+    hidden
+    class="border-accent text-accent mt-4 border px-4 py-3 text-sm leading-relaxed"
+  >
+  </p>
+
+  <div class="mt-6 flex flex-wrap gap-3">
+    <button
+      type="button"
+      data-role="upload-button"
+      data-i18n="global-images.card.upload"
+      class="bg-accent text-ink-inverse focus-visible:outline-accent-contrast px-6 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      Upload
+    </button>
+    <button
+      type="button"
+      data-role="reset-button"
+      data-i18n="global-images.card.reset"
+      hidden={!isCustom}
+      class="border-accent-contrast/60 text-ink focus-visible:outline-accent-contrast border px-6 py-3 text-[0.7rem] tracking-[0.24em] uppercase transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      Reset to default
+    </button>
+  </div>
+</div>
+
+<script>
+  import { STORAGE_PREFIX } from "../../data/site";
+  import { t } from "../../lib/i18n/dictionary";
+
+  const AUTH_KEY = `${STORAGE_PREFIX}.auth`;
+
+  // One card in the DOM can appear many times on a page (one per image setting),
+  // so every lookup below is scoped to a single card element, never to a
+  // page-wide id. Cards can also be added after this script first runs (a caller
+  // may clone a <template> once data arrives from an API), so a MutationObserver
+  // wires up anything that shows up later in addition to what is already present.
+  const CARD_SELECTOR = ".image-upload-card";
+  const KNOWN_ERROR_STATUSES = new Set([400, 401, 403, 413, 415]);
+
+  type UploadResult = {
+    source: "default" | "custom";
+    image: { src: string; srcset: string; width: number; height: number } | null;
+  };
+
+  function readAuthToken(): string | null {
+    try {
+      const raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { token?: string; expiresAt?: number };
+      if (!parsed?.token || !parsed.expiresAt || parsed.expiresAt <= Date.now()) {
+        return null;
+      }
+      return parsed.token;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearAuthAndRedirect() {
+    try {
+      localStorage.removeItem(AUTH_KEY);
+    } catch {
+      // localStorage unavailable, nothing to clear.
+    }
+    window.location.href = "/login";
+  }
+
+  function messageFor(status: number, apiMessage?: string): string {
+    if (KNOWN_ERROR_STATUSES.has(status) && apiMessage) return apiMessage;
+    return t("admin-shared.something-wrong");
+  }
+
+  function initCard(card: HTMLElement) {
+    if (card.dataset.initialized === "true") return;
+    card.dataset.initialized = "true";
+
+    const badge = card.querySelector<HTMLElement>('[data-role="badge"]');
+    const preview = card.querySelector<HTMLImageElement>('[data-role="preview"]');
+    const previewEmpty = card.querySelector<HTMLElement>('[data-role="preview-empty"]');
+    const fileInput = card.querySelector<HTMLInputElement>('[data-role="file-input"]');
+    const fileLabel = card.querySelector<HTMLLabelElement>('[data-role="file-label"]');
+    const errorEl = card.querySelector<HTMLElement>('[data-role="error"]');
+    const uploadButton = card.querySelector<HTMLButtonElement>(
+      '[data-role="upload-button"]',
+    );
+    const resetButton = card.querySelector<HTMLButtonElement>(
+      '[data-role="reset-button"]',
+    );
+
+    // Give the file input a real, unique id and pair the label to it. Generated
+    // here rather than at render time, since a caller may render this card's
+    // markup once and clone it many times, which would otherwise duplicate ids.
+    if (fileInput && fileLabel) {
+      const id = `image-upload-${crypto.randomUUID()}`;
+      fileInput.id = id;
+      fileLabel.htmlFor = id;
+    }
+
+    const endpoint = card.dataset.endpoint ?? "";
+    const accept = card.dataset.accept ?? "";
+    const maxBytes = Number(card.dataset.maxBytes ?? "0");
+
+    let objectUrl: string | null = null;
+    let selectedFile: File | null = null;
+
+    function showError(message: string) {
+      if (!errorEl) return;
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function hideError() {
+      if (!errorEl) return;
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    }
+
+    function setPreview(src: string | null) {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+
+      if (!preview) return;
+
+      if (src) {
+        preview.src = src;
+        preview.classList.remove("hidden");
+        previewEmpty?.classList.add("hidden");
+      } else {
+        preview.removeAttribute("src");
+        preview.classList.add("hidden");
+        previewEmpty?.classList.remove("hidden");
+      }
+    }
+
+    function applyResult(result: UploadResult) {
+      const isCustomNow = result.source === "custom";
+
+      if (badge) {
+        badge.dataset.i18n = isCustomNow ? "global-images.card.custom" : "global-images.card.default";
+        badge.textContent = t(badge.dataset.i18n);
+        badge.classList.toggle("border-accent", isCustomNow);
+        badge.classList.toggle("text-accent", isCustomNow);
+        badge.classList.toggle("border-line", !isCustomNow);
+        badge.classList.toggle("text-ink-muted", !isCustomNow);
+      }
+
+      setPreview(result.image?.src ?? null);
+
+      if (resetButton) resetButton.hidden = !isCustomNow;
+    }
+
+    fileInput?.addEventListener("change", () => {
+      hideError();
+      selectedFile = null;
+
+      const file = fileInput.files?.[0] ?? null;
+      if (!file) return;
+
+      const acceptedTypes = accept
+        .split(",")
+        .map((type) => type.trim())
+        .filter(Boolean);
+
+      if (acceptedTypes.length > 0 && !acceptedTypes.includes(file.type)) {
+        showError(t("global-images.card.wrong-type"));
+        fileInput.value = "";
+        return;
+      }
+
+      if (maxBytes > 0 && file.size > maxBytes) {
+        showError(t("global-images.card.too-large"));
+        fileInput.value = "";
+        return;
+      }
+
+      selectedFile = file;
+
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      if (preview) {
+        preview.src = objectUrl;
+        preview.classList.remove("hidden");
+      }
+      previewEmpty?.classList.add("hidden");
+    });
+
+    uploadButton?.addEventListener("click", async () => {
+      if (!selectedFile) {
+        showError(t("global-images.card.choose-first"));
+        return;
+      }
+
+      const token = readAuthToken();
+      if (!token) {
+        clearAuthAndRedirect();
+        return;
+      }
+
+      hideError();
+      uploadButton.disabled = true;
+      uploadButton.setAttribute("aria-busy", "true");
+      const originalText = uploadButton.textContent;
+      uploadButton.textContent = t("global-images.card.uploading");
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+
+        if (response.status === 401) {
+          clearAuthAndRedirect();
+          return;
+        }
+
+        if (!response.ok) {
+          const data = (await response.json().catch(() => null)) as
+            | { error?: string }
+            | null;
+          showError(messageFor(response.status, data?.error));
+          return;
+        }
+
+        const result = (await response.json()) as UploadResult;
+        applyResult(result);
+        selectedFile = null;
+        if (fileInput) fileInput.value = "";
+      } catch {
+        showError(t("admin-shared.unreachable"));
+      } finally {
+        uploadButton.disabled = false;
+        uploadButton.removeAttribute("aria-busy");
+        uploadButton.textContent = originalText;
+      }
+    });
+
+    resetButton?.addEventListener("click", async () => {
+      const confirmed = window.confirm(
+        t("global-images.card.confirm-reset"),
+      );
+      if (!confirmed) return;
+
+      const token = readAuthToken();
+      if (!token) {
+        clearAuthAndRedirect();
+        return;
+      }
+
+      hideError();
+      resetButton.disabled = true;
+      resetButton.setAttribute("aria-busy", "true");
+      const originalText = resetButton.textContent;
+      resetButton.textContent = t("global-images.card.resetting");
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.status === 401) {
+          clearAuthAndRedirect();
+          return;
+        }
+
+        if (!response.ok) {
+          const data = (await response.json().catch(() => null)) as
+            | { error?: string }
+            | null;
+          showError(messageFor(response.status, data?.error));
+          return;
+        }
+
+        const result = (await response.json()) as UploadResult;
+        applyResult(result);
+      } catch {
+        showError(t("admin-shared.unreachable"));
+      } finally {
+        resetButton.disabled = false;
+        resetButton.removeAttribute("aria-busy");
+        resetButton.textContent = originalText;
+      }
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach(initCard);
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (node.matches(CARD_SELECTOR)) initCard(node);
+        node.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach(initCard);
+      }
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+</script>

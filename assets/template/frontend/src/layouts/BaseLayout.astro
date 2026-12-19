@@ -1,0 +1,162 @@
+---
+import { FONT_HREF, SITE_NAME, SITE_PASSWORD_HASH, STORAGE_PREFIX } from "../data/site";
+import SiteGate from "../components/SiteGate.astro";
+import { toJsonLd, type StructuredData } from "../lib/seo/structured-data";
+import "../styles/global.css";
+
+type Props = {
+  title: string;
+  /** The dictionary key of `title` (lib/i18n), so the tab's title follows the chosen language. */
+  titleKey?: string;
+  description: string;
+  /** schema.org data for this page, built in at build time (see lib/seo/structured-data.ts). */
+  structuredData?: StructuredData | StructuredData[];
+  /** Classes for <main>: AdminLayout offsets it beside the sidebar. */
+  mainClass?: string;
+};
+
+const { title, titleKey, description, structuredData, mainClass } = Astro.props;
+const pageTitle = `${title} | ${SITE_NAME}`;
+const SITE_LOCK_CSS =
+  "html.site-locked body > :not(#site-gate) { display: none !important; } #site-gate { display: none; } html.site-locked #site-gate { display: flex; }";
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+---
+
+<!doctype html>
+<html lang="en" dir="ltr" data-title-key={titleKey} class:list={["scroll-smooth motion-reduce:scroll-auto", { "site-locked": SITE_PASSWORD_HASH }]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {
+      SITE_PASSWORD_HASH && (
+        <>
+          <meta name="robots" content="noindex, nofollow" />
+          <style is:inline set:html={SITE_LOCK_CSS} />
+          <script is:inline define:vars={{ prefix: STORAGE_PREFIX, hash: SITE_PASSWORD_HASH }}>
+            // The preview lock (components/SiteGate.astro), lifted before paint for a browser that has the password.
+            try {
+              if (localStorage.getItem(prefix + ".site-access") === hash) document.documentElement.classList.remove("site-locked");
+            } catch (error) {}
+          </script>
+        </>
+      )
+    }
+    <script is:inline define:vars={{ prefix: STORAGE_PREFIX }}>
+      // The chosen language's lang, dir and font before the first paint, from
+      // what lib/i18n cached on an earlier page (lang.ts). apply.ts does the
+      // same again, and on its own when nothing was cached.
+      try {
+        var code = localStorage.getItem(prefix + ".lang");
+        var list = code && JSON.parse(localStorage.getItem(prefix + ".languages") || "null");
+        var language = Array.isArray(list) && list.find(function (entry) { return entry.code === code; });
+        if (language) {
+          var root = document.documentElement;
+          root.lang = code;
+          root.dir = language.dir === "rtl" ? "rtl" : "ltr";
+          var font = language.font;
+          if (font && /^https:\/\/fonts\.googleapis\.com\//.test(font.href) && /^[\p{L}\p{N} _-]+$/u.test(font.family)) {
+            root.style.setProperty("--language-font", JSON.stringify(font.family));
+            var link = document.createElement("link");
+            link.id = "language-font";
+            link.rel = "stylesheet";
+            link.href = font.href;
+            document.head.append(link);
+          }
+        }
+      } catch (error) {}
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical.href} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {structuredData && <script type="application/ld+json" set:html={toJsonLd(structuredData)} />}
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={FONT_HREF} />
+
+    <script is:inline>
+      // Marks that JS is available so scroll-reveal can hide elements safely.
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body class="bg-surface text-ink font-body antialiased">
+    {SITE_PASSWORD_HASH && <SiteGate />}
+    <a
+      class="bg-accent text-ink-inverse absolute -top-16 start-4 z-[100] px-5 py-3 transition-[top] duration-150 focus:top-4"
+      href="#main"
+      data-i18n="common.skip"
+    >
+      Skip to main content
+    </a>
+    <slot name="header" />
+    <main id="main" tabindex="-1" class={mainClass}>
+      <slot />
+    </main>
+    <slot name="footer" />
+
+    <script>
+      // The visitor's chosen language: fixed text, font, lang and dir (lib/i18n). First,
+      // so whatever the scripts below add is translated as it arrives.
+      import { applyLanguage } from "../lib/i18n/apply";
+
+      applyLanguage();
+    </script>
+
+    <script>
+      // Counts this visit (our own analytics, no third party); see lib/analytics/tracker.ts.
+      import { startCounting } from "../lib/analytics/tracker";
+
+      startCounting();
+    </script>
+
+    <script>
+      // Signs staff out after a spell without activity; nothing when signed out.
+      import { watchSession } from "../lib/auth/idle";
+
+      watchSession();
+    </script>
+
+    <script>
+      // Swaps in any admin uploaded image. Costs nothing on a page that has
+      // none: it looks for the markers first and only then calls the API.
+      import { applyGlobalImages } from "../lib/global-images/client";
+
+      applyGlobalImages();
+    </script>
+
+    <script>
+      // Scroll-reveal for anything tagged .reveal. Honours reduced motion.
+      const prefersReduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const targets = document.querySelectorAll<HTMLElement>(".reveal");
+
+      if (prefersReduced || !("IntersectionObserver" in window)) {
+        targets.forEach((element) => element.classList.add("is-visible"));
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px" },
+        );
+
+        targets.forEach((element) => observer.observe(element));
+      }
+    </script>
+  </body>
+</html>

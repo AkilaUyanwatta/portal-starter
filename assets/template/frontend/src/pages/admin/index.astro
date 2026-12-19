@@ -1,0 +1,64 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminTile from "../../components/admin/AdminTile.astro";
+import { ADMIN_NAV } from "../../components/admin/shell/nav";
+import { rolesWith } from "../../lib/auth/roles";
+import { ENGLISH_TEXTS } from "../../lib/i18n/dictionary";
+
+/**
+ * The dashboard: a welcome and a shortcut card for each sidebar entry the
+ * role may use (the KPI dashboard of docs/ui-hints/3.1 is a later milestone).
+ * Cards are the sidebar's entries: adding one there adds it here, with its
+ * text in lib/i18n/dictionaries/admin-home.ts ("admin-home.<id>.title" / ".description").
+ */
+const shortcuts = ADMIN_NAV.flatMap((group) => group.entries).filter((entry) => entry.id !== "dashboard");
+const english = (key: string): string => ENGLISH_TEXTS[key] ?? key;
+---
+
+<AdminLayout title="Dashboard" titleKey="admin-home.title" section="dashboard">
+  <section id="admin-content" class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8">
+    <p
+      id="admin-denied"
+      role="alert"
+      hidden
+      class="border-warning text-warning mb-8 border px-4 py-3 text-sm"
+      data-i18n="admin-home.denied"
+    >
+      You do not have access to that page.
+    </p>
+    <h1 class="font-display text-3xl font-semibold tracking-tight sm:text-4xl" data-welcome>
+      <span data-i18n="admin-home.title">Dashboard</span>
+    </h1>
+    <p class="text-ink-muted mt-3 text-sm leading-relaxed" data-i18n="admin-home.lead">Shortcuts to what you can do here.</p>
+
+    <ul class="mt-10 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        shortcuts.map((entry) => (
+          <li data-roles={rolesWith(entry.ability).join(" ")}>
+            <AdminTile
+              title={english(`admin-home.${entry.id}.title`)}
+              description={english(`admin-home.${entry.id}.description`)}
+              titleKey={`admin-home.${entry.id}.title`}
+              descriptionKey={`admin-home.${entry.id}.description`}
+              href={entry.href}
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</AdminLayout>
+
+<script>
+  import { readAuth } from "../../lib/auth/session";
+  import { t } from "../../lib/i18n/dictionary";
+
+  const auth = readAuth();
+  if (auth) document.querySelector("[data-welcome]")!.textContent = t("admin-home.welcome", { name: auth.user.name });
+
+  // Sent here by AdminLayout from a page this role cannot use: say so once, then drop the marker.
+  if (new URLSearchParams(window.location.search).has("denied")) {
+    document.querySelector<HTMLElement>("#admin-denied")!.hidden = false;
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+</script>

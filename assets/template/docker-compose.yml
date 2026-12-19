@@ -1,0 +1,148 @@
+# Local dev only: an S3 compatible emulator for backend/src/lib/storage, which
+# talks to Cloudflare R2 in production over the same S3 API.
+#
+# MongoDB is deliberately NOT a service here. The user runs it themselves in a
+# hand-started container named "mongo-docker"; adding a "mongo" service to
+# this file would fight that container over the port and the data volume, so
+# backend/.env.example still points MONGODB_URI at that container instead.
+#
+# Emulator choice: Garage (https://garagehq.deuxfleurs.fr), image dxflrs/garage,
+# published by the Garage project itself and updated multiple times a week as
+# of September 2026. MinIO was ruled out: its docker images were pulled from
+# Docker Hub on 2026-09-11 and the project moved to a commercial-only image.
+# LocalStack was ruled out: since its March 2026 "unified image" change,
+# localstack/localstack refuses to start without a LOCALSTACK_AUTH_TOKEN tied
+# to a registered account, which is more friction than `docker compose up`
+# should need for a contributor who just cloned the repo.
+#
+# Garage ships as a single static binary with no shell inside the image, so it
+# cannot write its own config file at startup. The "storage-config" service
+# below does that with busybox, into a volume the real server then reads.
+# Bucket/key/layout are created by the server itself (--default-bucket); the
+# "storage-init" service makes that one bucket a public read-only website,
+# because Garage's S3 API always requires a signed request and only its
+# website endpoint serves plain, unauthenticated GETs.
+#
+# The second bucket, "portal-private" (STORAGE_PRIVATE_BUCKET: files only
+# staff may read), is created by "storage-private-bucket" and opened to the same key by
+# "storage-private-key". It is deliberately NOT a website: nothing in it can be
+# fetched without a signed request, so files leave it only through the API.
+# With no shell in the image these are two one-shot commands. Creating a
+# bucket that exists fails, so on every `up` after the first the create
+# command exits 1 ("Bucket already exists"): expected, and harmless. The key
+# command is idempotent and retries until the bucket is there.
+#
+# All credentials and the rpc_secret below are fixed, throwaway, local-only
+# values: this stack has no data worth protecting and nothing here is reused
+# in any deployed environment.
+
+services:
+  storage-config:
+    image: busybox:1.36.1
+    volumes:
+      - garage-config:/config
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        cat <<'EOF' > /config/garage.toml
+        metadata_dir = "/meta"
+        data_dir = "/data"
+        db_engine = "sqlite"
+
+        replication_factor = 1
+
+        rpc_bind_addr = "[::]:3901"
+        rpc_public_addr = "storage:3901"
+        rpc_secret = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+        [s3_api]
+        s3_region = "garage"
+        api_bind_addr = "[::]:3900"
+
+        [s3_web]
+        bind_addr = "[::]:3902"
+        # Any bucket named "portal-images" is then served at
+        # portal-images.web.garage.localhost:3902 - every mainstream OS
+        # resolves *.localhost, however deep, to 127.0.0.1 on its own.
+        root_domain = ".web.garage.localhost"
+
+        [admin]
+        api_bind_addr = "[::]:3903"
+        EOF
+        echo "wrote /config/garage.toml"
+
+  storage:
+    image: dxflrs/garage:v2.3.0
+    depends_on:
+      storage-config:
+        condition: service_completed_successfully
+    ports:
+      - "3900:3900" # S3 API - STORAGE_ENDPOINT
+      - "3902:3902" # public website reads - STORAGE_PUBLIC_BASE_URL
+      - "3903:3903" # admin API (health, metrics); not used by the app itself
+    volumes:
+      - garage-config:/config
+      - garage-meta:/meta
+      - garage-data:/data
+    environment:
+      # Read once, on the server's first boot, to create the default access
+      # key and bucket. Match backend/.env.example's local values.
+      GARAGE_DEFAULT_ACCESS_KEY: portal-dev
+      GARAGE_DEFAULT_SECRET_KEY: portal-dev-secret-key-local-only
+      GARAGE_DEFAULT_BUCKET: portal-images
+    entrypoint: ["/garage"]
+    command: ["-c", "/config/garage.toml", "server", "--single-node", "--default-bucket"]
+    healthcheck:
+      test: ["CMD", "/garage", "-c", "/config/garage.toml", "status"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  # One-shot: makes the default bucket a public read website. Needs the same
+  # config and metadata as the server to reach it, but is otherwise a
+  # separate, short-lived container - see the file header for why.
+  storage-init:
+    image: dxflrs/garage:v2.3.0
+    depends_on:
+      storage:
+        condition: service_healthy
+    volumes:
+      - garage-config:/config
+      - garage-meta:/meta
+    entrypoint: ["/garage"]
+    command: ["-c", "/config/garage.toml", "bucket", "website", "--allow", "portal-images"]
+
+  # One-shot: the private bucket (not a website). Exits 1 once it
+  # exists, see the file header.
+  storage-private-bucket:
+    image: dxflrs/garage:v2.3.0
+    depends_on:
+      storage:
+        condition: service_healthy
+    volumes:
+      - garage-config:/config
+      - garage-meta:/meta
+    entrypoint: ["/garage"]
+    command: ["-c", "/config/garage.toml", "bucket", "create", "portal-private"]
+
+  # One-shot: lets the default key (STORAGE_ACCESS_KEY_ID) read and write the
+  # private bucket. Retried until the bucket above exists.
+  storage-private-key:
+    image: dxflrs/garage:v2.3.0
+    depends_on:
+      storage:
+        condition: service_healthy
+    restart: on-failure:10
+    volumes:
+      - garage-config:/config
+      - garage-meta:/meta
+    entrypoint: ["/garage"]
+    command: ["-c", "/config/garage.toml", "bucket", "allow", "--read", "--write", "portal-private", "--key", "portal-dev"]
+
+volumes:
+  garage-config:
+  garage-meta:
+  garage-data:
